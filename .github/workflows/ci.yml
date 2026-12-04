@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned by commit SHA, read live with:
+#   git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>
+jobs:
+  quality:
+    name: lint, types, tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HYPOTHESIS_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.12.5"
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install pinned environment
+        run: make setup
+      - name: make ci
+        run: make ci
+
+  docker:
+    name: cold make run (must finish < 170 s)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Cold build + run, timed
+        run: |
+          start=$(date +%s)
+          make run
+          elapsed=$(( $(date +%s) - start ))
+          echo "cold make run took ${elapsed} s"
+          echo "### cold \`make run\`: ${elapsed} s" >> "$GITHUB_STEP_SUMMARY"
+          test "$elapsed" -lt 170
+      - name: Outputs exist
+        run: test -s out/manifest.json
