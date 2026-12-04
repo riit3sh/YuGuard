@@ -1,0 +1,331 @@
+{
+  "config": {
+    "label": "quick",
+    "pack": "dev",
+    "seed": 20261206,
+    "calls": 20000,
+    "workers": 4,
+    "repeats": 3
+  },
+  "manifest": {
+    "yuguard_version": "0.1.0",
+    "git_sha": "79e3d603a3b4c4407e88c95de2b6058e528eff24",
+    "git_dirty": true,
+    "lock_sha256": "28dcc400781f6525cd34739b90cde8d7bdf61040a11ad44527a9d85ff7af26f5",
+    "python": "3.12.14",
+    "implementation": "cpython",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu_count": 8,
+    "created_utc": "2026-12-04T19:07:04+00:00"
+  },
+  "input": {
+    "pack": "dev",
+    "seed": 20261206,
+    "calls": 20000,
+    "frames": 435917,
+    "lines": 440503,
+    "duplicates": 4350,
+    "malformed": 236,
+    "max_in_flight": 135
+  },
+  "input_bytes": 69690292,
+  "generation_s": null,
+  "frames": 440267,
+  "repeats": [
+    {
+      "wall_s": 71.817,
+      "frames_per_s": 6130.4,
+      "calls_per_s": 278.5,
+      "cpu_ms_per_call": 7.3883,
+      "frame_latency": {
+        "count": 440267,
+        "p50_us": 54.9,
+        "p95_us": 1324.6,
+        "p99_us": 5600.2,
+        "max_us": 1418105.6
+      },
+      "agent_turn_latency": {
+        "count": 101408,
+        "p50_us": 198.5,
+        "p95_us": 2256.84,
+        "p99_us": 6878.81,
+        "max_us": 977704.4
+      },
+      "workers": [
+        {
+          "shard": 0,
+          "calls": 4952,
+          "frames": 109172,
+          "wall_s": 68.347,
+          "cpu_s": 38.719,
+          "peak_rss_mib": 37.9,
+          "read_s": 11.239,
+          "engine_s": 49.763,
+          "write_s": 1.387
+        },
+        {
+          "shard": 1,
+          "calls": 4909,
+          "frames": 108140,
+          "wall_s": 69.586,
+          "cpu_s": 32.438,
+          "peak_rss_mib": 38.0,
+          "read_s": 12.16,
+          "engine_s": 50.134,
+          "write_s": 1.099
+        },
+        {
+          "shard": 2,
+          "calls": 5076,
+          "frames": 111026,
+          "wall_s": 70.524,
+          "cpu_s": 36.125,
+          "peak_rss_mib": 37.6,
+          "read_s": 12.661,
+          "engine_s": 50.592,
+          "write_s": 1.201
+        },
+        {
+          "shard": 3,
+          "calls": 5063,
+          "frames": 111929,
+          "wall_s": 68.314,
+          "cpu_s": 40.484,
+          "peak_rss_mib": 38.2,
+          "read_s": 10.2,
+          "engine_s": 49.824,
+          "write_s": 2.781
+        }
+      ]
+    },
+    {
+      "wall_s": 51.816,
+      "frames_per_s": 8496.8,
+      "calls_per_s": 386.0,
+      "cpu_ms_per_call": 5.7344,
+      "frame_latency": {
+        "count": 440267,
+        "p50_us": 50.2,
+        "p95_us": 729.7,
+        "p99_us": 3820.34,
+        "max_us": 1205449.3
+      },
+      "agent_turn_latency": {
+        "count": 101408,
+        "p50_us": 182.6,
+        "p95_us": 908.93,
+        "p99_us": 5324.14,
+        "max_us": 958533.4
+      },
+      "workers": [
+        {
+          "shard": 0,
+          "calls": 4952,
+          "frames": 109172,
+          "wall_s": 49.906,
+          "cpu_s": 29.125,
+          "peak_rss_mib": 38.1,
+          "read_s": 7.947,
+          "engine_s": 35.842,
+          "write_s": 1.836
+        },
+        {
+          "shard": 1,
+          "calls": 4909,
+          "frames": 108140,
+          "wall_s": 49.104,
+          "cpu_s": 28.453,
+          "peak_rss_mib": 37.2,
+          "read_s": 7.679,
+          "engine_s": 34.879,
+          "write_s": 1.282
+        },
+        {
+          "shard": 2,
+          "calls": 5076,
+          "frames": 111026,
+          "wall_s": 50.028,
+          "cpu_s": 29.922,
+          "peak_rss_mib": 38.5,
+          "read_s": 7.745,
+          "engine_s": 36.308,
+          "write_s": 1.015
+        },
+        {
+          "shard": 3,
+          "calls": 5063,
+          "frames": 111929,
+          "wall_s": 50.561,
+          "cpu_s": 27.188,
+          "peak_rss_mib": 37.5,
+          "read_s": 8.211,
+          "engine_s": 35.926,
+          "write_s": 2.182
+        }
+      ]
+    },
+    {
+      "wall_s": 60.06,
+      "frames_per_s": 7330.4,
+      "calls_per_s": 333.0,
+      "cpu_ms_per_call": 5.643,
+      "frame_latency": {
+        "count": 440267,
+        "p50_us": 47.4,
+        "p95_us": 800.3,
+        "p99_us": 3696.67,
+        "max_us": 1156565.7
+      },
+      "agent_turn_latency": {
+        "count": 101408,
+        "p50_us": 167.7,
+        "p95_us": 1188.36,
+        "p99_us": 5049.02,
+        "max_us": 894713.2
+      },
+      "workers": [
+        {
+          "shard": 0,
+          "calls": 4952,
+          "frames": 109172,
+          "wall_s": 48.789,
+          "cpu_s": 28.859,
+          "peak_rss_mib": 38.9,
+          "read_s": 7.201,
+          "engine_s": 37.179,
+          "write_s": 0.884
+        },
+        {
+          "shard": 1,
+          "calls": 4909,
+          "frames": 108140,
+          "wall_s": 49.096,
+          "cpu_s": 27.969,
+          "peak_rss_mib": 38.5,
+          "read_s": 7.476,
+          "engine_s": 35.485,
+          "write_s": 0.936
+        },
+        {
+          "shard": 2,
+          "calls": 5076,
+          "frames": 111026,
+          "wall_s": 51.871,
+          "cpu_s": 27.75,
+          "peak_rss_mib": 38.4,
+          "read_s": 7.768,
+          "engine_s": 37.948,
+          "write_s": 0.884
+        },
+        {
+          "shard": 3,
+          "calls": 5063,
+          "frames": 111929,
+          "wall_s": 50.244,
+          "cpu_s": 28.281,
+          "peak_rss_mib": 38.8,
+          "read_s": 10.001,
+          "engine_s": 34.86,
+          "write_s": 1.209
+        }
+      ]
+    }
+  ],
+  "frames_per_s": {
+    "n": 3,
+    "mean": 7319.2,
+    "ci95": [
+      4379.632,
+      10258.768
+    ],
+    "min": 6130.4,
+    "max": 8496.8
+  },
+  "calls_per_s": {
+    "n": 3,
+    "mean": 332.5,
+    "ci95": [
+      198.962,
+      466.038
+    ],
+    "min": 278.5,
+    "max": 386.0
+  },
+  "wall_s": {
+    "n": 3,
+    "mean": 61.231,
+    "ci95": [
+      36.259,
+      86.203
+    ],
+    "min": 51.816,
+    "max": 71.817
+  },
+  "cpu_ms_per_call": {
+    "n": 3,
+    "mean": 6.255,
+    "ci95": [
+      3.815,
+      8.696
+    ],
+    "min": 5.643,
+    "max": 7.388
+  },
+  "frame_latency_p50_us": {
+    "n": 3,
+    "mean": 50.833,
+    "ci95": [
+      41.418,
+      60.249
+    ],
+    "min": 47.4,
+    "max": 54.9
+  },
+  "frame_latency_p99_us": {
+    "n": 3,
+    "mean": 4372.403,
+    "ci95": [
+      1726.336,
+      7018.471
+    ],
+    "min": 3696.67,
+    "max": 5600.2
+  },
+  "agent_turn_latency_p50_us": {
+    "n": 3,
+    "mean": 182.933,
+    "ci95": [
+      144.668,
+      221.199
+    ],
+    "min": 167.7,
+    "max": 198.5
+  },
+  "agent_turn_latency_p95_us": {
+    "n": 3,
+    "mean": 1451.377,
+    "ci95": [
+      -315.997,
+      3218.75
+    ],
+    "min": 908.93,
+    "max": 2256.84
+  },
+  "agent_turn_latency_p99_us": {
+    "n": 3,
+    "mean": 5750.657,
+    "ci95": [
+      3299.494,
+      8201.819
+    ],
+    "min": 5049.02,
+    "max": 6878.81
+  },
+  "peak_rss_mib_max": 38.9,
+  "read_engine_write_share": [
+    0.1791,
+    0.7938,
+    0.0271
+  ]
+}
