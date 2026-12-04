@@ -42,3 +42,22 @@ logged in `docs/AI_LOG.md`, and both the first and the latest held-out scores ar
 - Synthetic calls are clean text: no ASR errors, no crosstalk, English and Romanized Hinglish only.
 - Labels cover the seven must-tier rules; the oracle supports `within_agent_turns = 1` and
   `max_agent_turns = 1` (the policy's values) and one escalation trigger per call.
+
+## First held-out score (lexicon only, before any classifier)
+`docs/bench/eval-heldout-first-e0fe3c92ebd9.json` (20 000 held-out + 5 000 dev calls, seed 20261206,
+code `e0fe3c9`, policy sha256 `8fab8c2a...`). Dev scores every rule at 100%; held-out does not.
+Read from that file's `misses_by_category` / `false_alarms_by_category`:
+
+- R02: 4 of the 5 held-out disclosure phrasings are not recognised, so calls that did disclose are
+  flagged (precision collapses). R08/R09: most paraphrased triggers ("don't ever ring this number
+  again", "i got laid off") are not recognised, so missed escalations go unflagged and R09, which
+  depends on the trigger, is missed too; unrecognised acknowledgements cause R08 false alarms.
+- R04: 3 of 7 claim phrasings missed ("returns are fully locked in", "zero chance of losing").
+- R03: every miss is "at the least you'd need to pay {amount}", which has no balance cue.
+- R11: every miss is "please read back the code, it's {otp}": a short secret with no cue word is
+  not redacted, so **that code stays in clear text in the audit log**. This is outside I1's stated
+  scope (secrets after a cue word) but it is a real privacy gap; the fix is a post-freeze policy
+  change, logged in AI_LOG and re-scored (Phase 5).
+
+This is the expected failure mode of a pure lexicon on paraphrase, and the reason for the
+dev-trained classifier fallback in Phase 5. The lexicon was not changed after this score.
