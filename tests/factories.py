@@ -1,4 +1,4 @@
-"""Shared test builders. All thresholds come from policies/v1.yaml (never hardcoded here)."""
+"""Shared test builders. All thresholds come from the default policy (never hardcoded here)."""
 
 from __future__ import annotations
 

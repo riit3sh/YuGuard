@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import msgspec
 import yaml
 
+from yuguard.core.breaker import BreakerConfig, check_config
 from yuguard.core.lexicon import phrase_tokens
 from yuguard.core.types import CallType, Decision, Severity, ShieldConfig
 
@@ -80,6 +81,7 @@ class Policy(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=Tr
     audit: AuditConfig
     stream: StreamConfig
     rules: tuple[RuleSpec, ...]
+    breaker: BreakerConfig | None = None  # per-agent-version circuit breaker (absent in v1)
     digest: str = ""  # sha256 of the source text, filled in by parse_policy
 
 
@@ -111,6 +113,7 @@ def _validate(policy: Policy) -> None:
         *_check_intents(policy.intents),
         *_check_escalation(policy),
         *_check_rules(policy.rules),
+        *_check_breaker(policy),
     ]
     if policy.audit.evidence_context_words < 0:
         problems.append("audit.evidence_context_words: must be >= 0")
@@ -177,6 +180,14 @@ def _check_intents(intents: dict[str, IntentSpec]) -> list[str]:
 def _check_escalation(policy: Policy) -> list[str]:
     names = (*policy.escalation.trigger_intents, *policy.escalation.ack_intents)
     return [f"escalation: unknown intent {n!r}" for n in names if n not in policy.intents]
+
+
+def _check_breaker(policy: Policy) -> list[str]:
+    if policy.breaker is None:
+        return []
+    known = {r.id for r in policy.rules}
+    unknown = sorted(policy.breaker.count_rules - known)
+    return [*check_config(policy.breaker), *(f"breaker.count_rules: unknown rule {r!r}" for r in unknown)]
 
 
 def _check_rules(rules: tuple[RuleSpec, ...]) -> list[str]:

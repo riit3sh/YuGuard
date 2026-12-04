@@ -177,7 +177,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--in", dest="input", required=True, help="input JSONL, one frame per line")
     audit.add_argument("--out", default="out", help="output directory (default: out)")
     audit.add_argument("--workers", type=int, default=1, help="worker processes / shards (default: 1)")
-    audit.add_argument("--policy", default=None, help="policy YAML (default: policies/v1.yaml)")
+    audit.add_argument("--policy", default=None, help="policy YAML (default: policies/v2.yaml)")
     audit.set_defaults(func=_cmd_audit)
 
     verify = sub.add_parser(

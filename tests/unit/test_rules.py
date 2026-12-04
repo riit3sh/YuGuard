@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from tests.factories import ACCOUNT, DISCLOSURE, CallBuilder, disclosed, run_call
-from tests.unit.test_policy import V1_TEXT
+from tests.unit.test_policy import POLICY_TEXT
 from yuguard.core.policy import parse_policy
 from yuguard.core.session import Pipeline
 from yuguard.core.types import Account, CallType, Decision, Detector, EntityKind
@@ -200,7 +200,7 @@ def test_r11_last_four_digits_and_customer_pii_are_fine() -> None:
 
 
 def test_r02_window_of_two_turns_checked_at_call_end() -> None:
-    data = yaml.safe_load(V1_TEXT)
+    data = yaml.safe_load(POLICY_TEXT)
     rule = next(r for r in data["rules"] if r["id"] == "R02_DISCLOSURE")
     rule["params"]["within_agent_turns"] = 2
     pipe = Pipeline(parse_policy(yaml.safe_dump(data)))

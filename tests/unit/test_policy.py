@@ -1,25 +1,37 @@
-"""Policy parsing and validation: v1 loads; every class of mistake is reported by name."""
+"""Policy parsing and validation: v1 and v2 load; v2 differs from the frozen v1 only where its
+header says; every class of mistake is reported by name."""
 
 from __future__ import annotations
 
 import copy
+import hashlib
+from pathlib import Path
 from typing import Any
 
 import pytest
 import yaml
 
 from tests.factories import policy
-from yuguard.adapters.policy_files import default_policy_path
+from yuguard.adapters.policy_files import default_policy_path, load_policy
 from yuguard.core.policy import PolicyError, parse_policy
 from yuguard.core.rules import build_rules, registered_ids
 
-V1_TEXT = default_policy_path().read_text(encoding="utf-8")
+POLICY_TEXT = default_policy_path().read_text(encoding="utf-8")
+POLICIES_DIR = default_policy_path().parent
+# sha256 of policies/v1.yaml recorded at the lexicon freeze (docs/EVAL.md). v1 must never change.
+V1_FROZEN_SHA256 = "8fab8c2a3c687cfe6ed4139098d7261f962df1bf015f13d2798c103b027990d2"
 
 
-def _v1() -> dict[str, Any]:
-    data = yaml.safe_load(V1_TEXT)
+def _default() -> dict[str, Any]:
+    data = yaml.safe_load(POLICY_TEXT)
     assert isinstance(data, dict)
     return copy.deepcopy(data)
+
+
+def _yaml(name: str) -> dict[str, Any]:
+    data = yaml.safe_load((POLICIES_DIR / name).read_text(encoding="utf-8"))
+    assert isinstance(data, dict)
+    return data
 
 
 def _rule(data: dict[str, Any], rule_id: str) -> dict[str, Any]:
@@ -33,17 +45,37 @@ def _expect_error(data: dict[str, Any], fragment: str) -> None:
         build_rules(parse_policy(yaml.safe_dump(data)))
 
 
-def test_v1_loads_and_every_rule_is_registered() -> None:
-    p = policy()
-    assert p.version == "v1"
+@pytest.mark.parametrize("name", ["v1.yaml", "v2.yaml"])
+def test_policy_loads_and_every_rule_is_registered(name: str) -> None:
+    p = load_policy(POLICIES_DIR / name)
+    assert p.version == Path(name).stem
     assert len(p.digest) == 64
     assert {r.id for r in p.rules} <= registered_ids()
     assert len(build_rules(p)) == len(p.rules)
 
 
+def test_default_policy_is_v2() -> None:
+    assert policy().version == "v2"
+    assert policy().breaker is not None
+
+
+def test_v1_is_unchanged_since_the_lexicon_freeze() -> None:
+    v1 = (POLICIES_DIR / "v1.yaml").read_bytes()
+    assert hashlib.sha256(v1).hexdigest() == V1_FROZEN_SHA256
+    assert load_policy(POLICIES_DIR / "v1.yaml").breaker is None
+
+
+def test_v2_differs_from_v1_only_where_its_header_says() -> None:
+    v1, v2 = _yaml("v1.yaml"), _yaml("v2.yaml")
+    assert (v1.pop("version"), v2.pop("version")) == ("v1", "v2")
+    breaker = v2.pop("breaker")
+    assert set(breaker) == {"count_rules", "threshold", "z", "window_calls", "min_calls", "cooldown_minutes"}
+    assert v2 == v1  # lexicon, shield, rules: identical
+
+
 def test_digest_tracks_the_text() -> None:
-    assert parse_policy(V1_TEXT).digest == policy().digest
-    assert parse_policy(V1_TEXT + "\n# comment\n").digest != policy().digest
+    assert parse_policy(POLICY_TEXT).digest == policy().digest
+    assert parse_policy(POLICY_TEXT + "\n# comment\n").digest != policy().digest
 
 
 @pytest.mark.parametrize(
@@ -56,14 +88,14 @@ def test_unparseable_documents(text: str, fragment: str) -> None:
 
 
 def test_unknown_key_is_an_error() -> None:
-    data = _v1()
+    data = _default()
     data["shield"]["min_id_digit"] = 8  # typo
     _expect_error(data, "min_id_digit")
 
 
 def test_bare_no_in_yaml_is_caught() -> None:
     # YAML 1.1 reads a bare `no` as False; the typed schema refuses it instead of silently dropping it.
-    _expect_error(yaml.safe_load(V1_TEXT.replace('[not, "no",', "[not, no,")), "negation")
+    _expect_error(yaml.safe_load(POLICY_TEXT.replace('[not, "no",', "[not, no,")), "negation")
 
 
 @pytest.mark.parametrize(
@@ -86,7 +118,7 @@ def test_bare_no_in_yaml_is_caught() -> None:
     ],
 )
 def test_field_errors(path: tuple[str | int, ...], value: object, fragment: str) -> None:
-    data = _v1()
+    data = _default()
     node: Any = data
     for key in path[:-1]:
         node = node[key]
@@ -95,19 +127,19 @@ def test_field_errors(path: tuple[str | int, ...], value: object, fragment: str)
 
 
 def test_rule_level_errors() -> None:
-    data = _v1()
+    data = _default()
     data["rules"].append(copy.deepcopy(data["rules"][0]))
     _expect_error(data, "duplicate id")
 
-    data = _v1()
+    data = _default()
     _rule(data, "R04_GUARANTEED_RETURN")["applies_to"] = []
     _expect_error(data, "applies_to is empty")
 
-    data = _v1()
+    data = _default()
     _rule(data, "R04_GUARANTEED_RETURN")["source"] = "  "
     _expect_error(data, "source is empty")
 
-    data = _v1()
+    data = _default()
     data["rules"].append({**_rule(data, "R04_GUARANTEED_RETURN"), "id": "R99_UNKNOWN"})
     _expect_error(data, "no rule class registered")
 
@@ -133,23 +165,49 @@ def test_rule_level_errors() -> None:
     ],
 )
 def test_rule_param_errors(rule_id: str, params: dict[str, Any], fragment: str) -> None:
-    data = _v1()
+    data = _default()
     _rule(data, rule_id)["params"] = params
     _expect_error(data, fragment)
 
 
 def test_balance_param_errors() -> None:
-    data = _v1()
+    data = _default()
     _rule(data, "R03_BALANCE_MISMATCH")["params"]["cue_window"] = 0
     _expect_error(data, "cue_window")
-    data = _v1()
+    data = _default()
     _rule(data, "R03_BALANCE_MISMATCH")["params"]["cues"]["arrears"] = ["arrears"]
     _expect_error(data, "params")
 
 
 def test_disabled_rule_is_not_built() -> None:
-    data = _v1()
+    data = _default()
     _rule(data, "R04_GUARANTEED_RETURN")["enabled"] = False
     ids = {r.spec.id for r in build_rules(parse_policy(yaml.safe_dump(data)))}
     assert "R04_GUARANTEED_RETURN" not in ids
     assert "R01_CALLING_HOURS" in ids
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "fragment"),
+    [
+        ("count_rules", [], "count_rules: must not be empty"),
+        ("count_rules", ["R02_DISCLOSURE", "R77_NOPE"], "unknown rule 'R77_NOPE'"),
+        ("threshold", 1.0, "threshold"),
+        ("threshold", 0.0, "threshold"),
+        ("z", 0, "breaker.z"),
+        ("min_calls", 0, "min_calls"),
+        ("window_calls", 10, "window_calls: must be >= min_calls"),
+        ("cooldown_minutes", 0, "cooldown_minutes"),
+        ("min_call", 5, "min_call"),  # typo: unknown key
+    ],
+)
+def test_breaker_errors(key: str, value: object, fragment: str) -> None:
+    data = _default()
+    data["breaker"][key] = value
+    _expect_error(data, fragment)
+
+
+def test_policy_without_breaker_is_valid() -> None:
+    data = _default()
+    del data["breaker"]
+    assert parse_policy(yaml.safe_dump(data)).breaker is None

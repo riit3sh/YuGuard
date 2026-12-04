@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Final
 
 from yuguard.adapters.manifest import find_project_root
 from yuguard.core.policy import Policy, parse_policy
+
+# v1.yaml stays as it was frozen before the held-out pack was first scored (docs/EVAL.md);
+# v2.yaml is v1 plus the changes listed at its top.
+DEFAULT_POLICY: Final = "v2.yaml"
 
 
 def default_policy_path() -> Path:
@@ -13,7 +18,7 @@ def default_policy_path() -> Path:
     if root is None:  # pragma: no cover - only outside a checkout or image
         msg = "cannot locate the project root (uv.lock + pyproject.toml) to find policies/"
         raise FileNotFoundError(msg)
-    return root / "policies" / "v1.yaml"
+    return root / "policies" / DEFAULT_POLICY
 
 
 def load_policy(path: Path | None = None) -> Policy:
