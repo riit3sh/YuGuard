@@ -6,7 +6,8 @@ Layout of ``out/``:
   timings.json                      wall time of each stage (varies run to run)
   <pack>/input/frames.jsonl         the simulated input stream (synthetic raw PII on purpose)
   <pack>/input/labels.jsonl         ground truth per call (no PII)
-  <pack>/audit/*.jsonl, audit_heads.json, summaries.jsonl, quarantine.jsonl, eval.json
+  <pack>/audit/*.jsonl, audit_heads.json, summaries.jsonl, quarantine.jsonl, eval.json,
+  <pack>/breaker_events.jsonl, breaker.json   circuit breaker state changes and per-version totals
 
 Everything except ``<pack>/input/frames.jsonl`` is output and holds no raw PII (I1).
 """

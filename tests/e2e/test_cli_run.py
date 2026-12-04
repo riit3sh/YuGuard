@@ -37,15 +37,20 @@ def test_run_writes_every_output(tmp_path: Path, capsys: pytest.CaptureFixture[s
         "summaries.jsonl",
         "audit_heads.json",
         "quarantine.jsonl",
+        "breaker_events.jsonl",
+        "breaker.json",
         "input/labels.jsonl",
     ):
         assert (out / "dev" / name).is_file(), name
+    assert "breaker v13: " in printed
     report = json.loads((out / REPORT_JSON).read_text(encoding="utf-8"))
     assert report["packs"][0]["eval"]["calls"] == 60
     html = (out / REPORT_HTML).read_text(encoding="utf-8")
     assert html.startswith("<!DOCTYPE html>")
     assert "<script" not in html
     assert "R04_GUARANTEED_RETURN" in html
+    assert "Circuit breaker" in html
+    assert {v["agent_version"] for v in report["packs"][0]["run"]["breaker"]["versions"]} == {"v13", "v14"}
 
 
 def test_run_rejects_unknown_pack(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

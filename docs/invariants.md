@@ -155,12 +155,45 @@ pitch or payment demand fires R09. A call that ends before the agent speaks agai
 flagged. Scope: the trigger and behaviour phrasings in the test; the allowance is read from the
 policy. Mutation check: an off-by-one in R08 makes this test fail.
 
+## I6: a faulty prompt version trips the breaker; a healthy one never does
+`test_inv6_circuit_breaker.py`, with the breaker configuration of the default policy
+(`policies/v2.yaml`: Wilson lower bound of the violating-call rate over a version's last 200
+calls above 30%, at least 100 calls; 15 minutes of event time open, then half-open). The dev pack
+makes 85% of calls with the healthy version `v13` and 15% with `v14`, whose agent-fault rates are
+three times higher. Labelled violating-call rates are 18.0% and 45.7% (20 000 calls); R01 is not
+counted (calling hours are the dialer's fault, not the prompt's).
+
+- 20 seeds x 2 000 calls, each call's outcome taken from the simulator's labels (a perfect
+  detector), fed in event-time order. Asserted per seed: `v14` trips at least once and never
+  before `min_calls` of its calls; `v13` never trips and no `v13` call is refused.
+- The same property with the guard's own findings: simulate, `audit` with 2 worker processes,
+  breaker over `summaries.jsonl`. One seed in the fast suite, all 20 in the slow one.
+
+Measured with the test's seeds (`pytest -s` prints them): `v14` first tripped after 100 of its
+calls in 18 seeds, after 104 and 182 in the other two; every seed tripped two or three times,
+since a half-open breaker re-opens on the next 100 calls. Through the real pipeline (slow test,
+all 20 seeds) every seed gave exactly the counts its labels give (calls, violating calls, trips,
+refused calls): on dev phrasing the guard flagged the same violating calls the labels name.
+Mutation check: a threshold of 0.15 fails the test on seed 1 (the healthy version trips), 0.55
+fails it too (the faulty version never trips).
+
+Scope: the simulator's two versions and their fault rates, with dev phrasing (where the guard's
+findings match the labels). The breaker counts what the guard *flags*: when the detector raises
+false alarms on unfamiliar phrasing, those count too. On the held-out pack this can push a
+healthy version over the threshold (`make run` shows it per version, next to the labelled rate).
+That errs on the side of stopping a version. The trip threshold was set from the dev
+simulator's rates, so this is a test of the mechanism on a known gap (18% vs 46%), not of how
+small a degradation it can detect.
+
 ## I8: determinism across worker counts, runs and hash seeds
 `test_inv8_determinism.py`. The `yuguard run` pipeline (150 simulated calls, seeds 1 and 2) is run
 with 1, 2 and 4 workers and once more with 1 worker; then in subprocesses with `PYTHONHASHSEED` 0
 and 12345 against an in-process run. Byte-identical in every case: the simulated input and labels,
 `summaries.jsonl`, `quarantine.jsonl`, `audit_heads.json` (which fingerprints every per-call audit
-chain), `eval.json` and `report.json`. Different seeds give different data (sanity check).
+chain), the circuit breaker's `breaker_events.jsonl` and `breaker.json` (computed after the merge,
+in `(end_ts, call_id)` order), `eval.json` and `report.json`. Different seeds give different data
+(sanity check). 150 calls are too few for the breaker to trip, so a second test audits 1 200 dev
+calls with 1, 2 and 4 workers and requires identical, non-empty breaker events.
 
 Not compared, by design: `manifest.json` and `timings.json` (time of day, durations, the worker
 count) and the layout of the per-shard audit files (which shard file holds a call depends on the

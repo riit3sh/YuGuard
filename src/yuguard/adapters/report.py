@@ -155,6 +155,32 @@ def _errors(title: str, by_rule: dict[str, dict[str, int]]) -> str:
     return f"<table><tr><th>rule</th><th>{_e(title)} (template category x count)</th></tr>{rows}</table>"
 
 
+def _breaker(run: RunResult) -> str:
+    b = run.breaker
+    if b is None:
+        return "<p class=muted>Circuit breaker: not configured in this policy.</p>"
+    rows = "".join(
+        f"<tr><td><code>{_e(v.agent_version)}</code></td><td class=n>{v.calls}</td>"
+        f"<td class=n>{_pct(v.violating / v.calls if v.calls else None)}</td><td class=n>{v.trips}</td>"
+        f"<td class=n>{_e('' if v.first_trip_after_calls is None else v.first_trip_after_calls)}</td>"
+        f"<td class=n>{v.refused}</td><td class=n>{v.refused_violating}</td><td>{_e(v.state.value)}</td></tr>"
+        for v in b.versions
+    )
+    head = (
+        "<tr><th>version</th><th>calls</th><th>violating (as flagged)</th><th>trips</th>"
+        "<th>first trip after calls</th><th>would refuse</th><th>of them violating</th>"
+        "<th>state at end</th></tr>"
+    )
+    rules = ", ".join(b.count_rules)
+    return f"""<h3>Circuit breaker (per agent version, in event time)</h3>
+<p class=muted>Trips when the Wilson lower bound (z={b.z:g}) of the violating-call rate over a version's
+last {b.window_calls} calls exceeds {100 * b.threshold:g}% (at least {b.min_calls} calls); half-open after
+{b.cooldown_minutes:g} min, closed again when the upper bound is below the threshold. A call is violating
+if it broke one of: {_e(rules)}. "Would refuse": calls that started while the breaker was open
+({b.events} state changes in <code>breaker_events.jsonl</code>).</p>
+<table>{head}{rows}</table>"""
+
+
 def _section(sec: PackSection) -> str:
     run, sim, ev = sec.run, sec.sim, sec.eval
     log_state = (
@@ -192,6 +218,7 @@ Audit: {run.frames} frames, {run.duplicates} duplicates dropped, {run.quarantine
 {_counts_table("decision", run.tally.decisions)}
 {_counts_table("violations by rule", run.tally.violations)}
 {_counts_table("stream anomalies", run.tally.anomalies)}
+{_breaker(run)}
 <h3>Example violations (evidence is the shielded text from the audit log)</h3>
 <table><tr><th>call</th><th>rule</th><th>turn</th><th>evidence</th><th>detail</th></tr>{examples}</table>
 """

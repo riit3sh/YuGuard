@@ -18,7 +18,7 @@ from yuguard.adapters.audit_log import verify_log
 from yuguard.adapters.bench import BenchConfig, run_bench, run_profile, short_sha, write_bench
 from yuguard.adapters.evaluate import EvalReport, evaluate, write_eval
 from yuguard.adapters.manifest import build_manifest
-from yuguard.adapters.parallel import audit_run
+from yuguard.adapters.parallel import RunResult, audit_run
 from yuguard.adapters.pipeline import PackPlan, run_pipeline
 from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.simulate import simulate_to
@@ -59,6 +59,22 @@ def _eval_table(ev: EvalReport) -> list[str]:
     return rows
 
 
+def _breaker_lines(run: RunResult) -> list[str]:
+    if run.breaker is None:
+        return []
+    lines = []
+    for v in run.breaker.versions:
+        rate = _pct(v.violating / v.calls if v.calls else None).strip()
+        trips = f"{v.trips} trip(s)"
+        if v.first_trip_after_calls is not None:
+            trips += f", first after {v.first_trip_after_calls} calls"
+        lines.append(
+            f"  breaker {v.agent_version}: {v.calls} calls, {rate} violating; {trips}; "
+            f"would refuse {v.refused} ({v.refused_violating} violating); now {v.state.value}"
+        )
+    return lines
+
+
 def _cmd_run(args: argparse.Namespace) -> int:
     packs = [p for p in args.packs.split(",") if p]
     unknown = sorted(set(packs) - set(PACK_NAMES))
@@ -80,6 +96,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         _print(f"\n[{section.pack}] {section.sim.calls} calls, {section.run.frames} frames, audit log {log}")
         for row in _eval_table(section.eval):
             _print(row)
+        for line in _breaker_lines(section.run):
+            _print(line)
     _print(f"\ntotal {sum(t.seconds for t in times):.1f} s; report: {Path(args.out) / 'report.html'}")
     return 0 if all(not s.audit_log_problems for s in report.packs) else 1
 

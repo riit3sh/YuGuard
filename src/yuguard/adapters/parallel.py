@@ -5,7 +5,9 @@ fully decodes only its own lines, and writes its own audit file. No frames or pe
 processes, so workers share nothing but the input file and the policy.
 
 Outputs that do not depend on the worker count (compared byte for byte by I8):
-``summaries.jsonl`` (sorted by call_id), ``quarantine.jsonl`` (sorted by line), ``audit_heads.json``.
+``summaries.jsonl`` (sorted by call_id), ``quarantine.jsonl`` (sorted by line), ``audit_heads.json``,
+and the circuit breaker's ``breaker_events.jsonl`` and ``breaker.json``, computed after the merge
+from the summaries in event-time order.
 The per-shard audit files differ in layout by design; their per-call chains do not.
 
 Lines that cannot be routed (bad JSON, no call_id) are quarantined by shard 0 only, so each is
@@ -32,6 +34,7 @@ from typing import Final
 import msgspec
 
 from yuguard.adapters.audit_log import AUDIT_DIR, AuditWriter, HeadsManifest, write_heads
+from yuguard.adapters.breaker_run import BREAKER_EVENTS_FILE, BREAKER_FILE, BreakerReport, run_breaker
 from yuguard.adapters.jsonl_io import Quarantined, decode_frame, read_lines, route
 from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.sysinfo import peak_rss_bytes
@@ -95,6 +98,7 @@ class RunResult(msgspec.Struct, frozen=True, kw_only=True):
     audit_records: int
     heads_digest: str
     tally: Tally
+    breaker: BreakerReport | None = None  # None when the policy has no breaker section
 
 
 class _Counts:
@@ -333,6 +337,8 @@ def audit_run_detailed(
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / AUDIT_DIR, out_dir / _PARTS_DIR):
         shutil.rmtree(stale, ignore_errors=True)
+    for stale_file in (BREAKER_EVENTS_FILE, BREAKER_FILE):
+        (out_dir / stale_file).unlink(missing_ok=True)
     args = [
         (str(input_path), str(out_dir), k, workers, str(policy_path) if policy_path else None)
         for k in range(workers)
@@ -353,6 +359,8 @@ def audit_run_detailed(
     for r in results:
         heads.update(r.heads)
     manifest: HeadsManifest = write_heads(out_dir, heads)
+    breaker_cfg = load_policy(policy_path).breaker
+    breaker = run_breaker(out_dir / SUMMARIES_FILE, out_dir, breaker_cfg) if breaker_cfg is not None else None
     run = RunResult(
         frames=sum(r.frames for r in results),
         duplicates=sum(r.duplicates for r in results),
@@ -362,5 +370,6 @@ def audit_run_detailed(
         audit_records=sum(r.audit_records for r in results),
         heads_digest=manifest.digest,
         tally=merge_tallies([r.tally for r in results]),
+        breaker=breaker,
     )
     return run, results
