@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tests.strategies import DIGIT_WORDS, TEEN_WORDS, TENS_WORDS
+from tests.strategies import indian_words, western_words
 from yuguard.core.normalizer import NumberGroup, Token, lex, normalize_word, parse_numbers
 
 
@@ -86,49 +86,6 @@ def test_trailing_and_is_not_swallowed() -> None:
 
 
 # ---- independent number-to-words reference implementations -------------------------------
-def _under_100(n: int) -> list[str]:
-    if n < 10:
-        return [DIGIT_WORDS[n]]
-    if n < 20:
-        return [TEEN_WORDS[n - 10]]
-    tens, unit = divmod(n, 10)
-    return [TENS_WORDS[tens]] + ([DIGIT_WORDS[unit]] if unit else [])
-
-
-def _under_1000(n: int) -> list[str]:
-    hundreds, rest = divmod(n, 100)
-    words = [DIGIT_WORDS[hundreds], "hundred"] if hundreds else []
-    return words + (_under_100(rest) if rest or not hundreds else [])
-
-
-def indian_words(n: int) -> str:
-    if n == 0:
-        return "zero"
-    crore, rest = divmod(n, 10_000_000)
-    lakh, rest = divmod(rest, 100_000)
-    thousand, rest = divmod(rest, 1_000)
-    words: list[str] = []
-    for count, name in ((crore, "crore"), (lakh, "lakh"), (thousand, "thousand")):
-        if count:
-            words += [*_under_1000(count), name]
-    if rest:
-        words += _under_1000(rest)
-    return " ".join(words)
-
-
-def western_words(n: int) -> str:
-    if n == 0:
-        return "zero"
-    words: list[str] = []
-    for scale, name in ((1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")):
-        count, n = divmod(n, scale)
-        if count:
-            words += [*_under_1000(count), name]
-    if n:
-        words += _under_1000(n)
-    return " ".join(words)
-
-
 @given(st.integers(10, 999_99_99_999))
 def test_indian_words_round_trip(n: int) -> None:
     (group,) = [g for g in parse(indian_words(n)) if isinstance(g, NumberGroup)]

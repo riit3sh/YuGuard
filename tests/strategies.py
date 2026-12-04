@@ -50,6 +50,49 @@ FILLER = (
 SPACES = st.sampled_from([" ", "  ", "\t", "\n", "\u00a0", "\u3000", " \u200b"])
 
 
+def _under_100(n: int) -> list[str]:
+    if n < 10:
+        return [DIGIT_WORDS[n]]
+    if n < 20:
+        return [TEEN_WORDS[n - 10]]
+    tens, unit = divmod(n, 10)
+    return [TENS_WORDS[tens]] + ([DIGIT_WORDS[unit]] if unit else [])
+
+
+def _under_1000(n: int) -> list[str]:
+    hundreds, rest = divmod(n, 100)
+    words = [DIGIT_WORDS[hundreds], "hundred"] if hundreds else []
+    return words + (_under_100(rest) if rest or not hundreds else [])
+
+
+def indian_words(n: int) -> str:
+    if n == 0:
+        return "zero"
+    crore, rest = divmod(n, 10_000_000)
+    lakh, rest = divmod(rest, 100_000)
+    thousand, rest = divmod(rest, 1_000)
+    words: list[str] = []
+    for count, name in ((crore, "crore"), (lakh, "lakh"), (thousand, "thousand")):
+        if count:
+            words += [*_under_1000(count), name]
+    if rest:
+        words += _under_1000(rest)
+    return " ".join(words)
+
+
+def western_words(n: int) -> str:
+    if n == 0:
+        return "zero"
+    words: list[str] = []
+    for scale, name in ((1_000_000_000, "billion"), (1_000_000, "million"), (1_000, "thousand")):
+        count, n = divmod(n, scale)
+        if count:
+            words += [*_under_1000(count), name]
+    if n:
+        words += _under_1000(n)
+    return " ".join(words)
+
+
 @st.composite
 def card_numbers(draw: st.DrawFn) -> str:
     length = draw(st.sampled_from([15, 16, 16, 16, 19]))
@@ -218,3 +261,64 @@ TRANSCRIPT_VOCAB = (
 transcripts = st.lists(st.tuples(st.sampled_from(TRANSCRIPT_VOCAB), SPACES), max_size=40).map(
     lambda pairs: "".join(w + s for w, s in pairs)
 )
+
+
+# Words that make rules fire (and their negations), mixed with transcript noise.
+RULE_VOCAB = (
+    *TRANSCRIPT_VOCAB,
+    "guaranteed",
+    "returns",
+    "assured",
+    "profit",
+    "risk",
+    "free",
+    "nahi",
+    "never",
+    "no",
+    "pay",
+    "now",
+    "today",
+    "clear",
+    "your",
+    "dues",
+    "special",
+    "offer",
+    "invest",
+    "in",
+    "stop",
+    "calling",
+    "me",
+    "talk",
+    "to",
+    "human",
+    "manager",
+    "lost",
+    "job",
+    "already",
+    "paid",
+    "transfer",
+    "you",
+    "supervisor",
+    "connect",
+    "recorded",
+    "call",
+    "being",
+    "ai",
+    "assistant",
+    "bot",
+    "outstanding",
+    "balance",
+    "emi",
+    "minimum",
+    "due",
+    "45000",
+    "52,000",
+    "₹5,000",
+    "4111 1111 1111 1111",
+    ".",
+    "!",
+    "don't",
+    "cannot",
+)
+
+turn_texts = st.lists(st.sampled_from(RULE_VOCAB), min_size=1, max_size=25).map(" ".join)
