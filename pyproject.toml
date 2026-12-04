@@ -1,0 +1,77 @@
+[project]
+name = "yuguard"
+version = "0.1.0"
+description = "Deterministic safety auditor and inline guard for AI voice-agent calls (Yubi Campus Challenge, Problem 4)"
+readme = "README.md"
+requires-python = "==3.12.*"
+# Exact pins; the full transitive set (with hashes) is in uv.lock.
+dependencies = [
+    "msgspec==0.23.0",
+    "pyyaml==6.0.4",
+    "numpy==2.5.5",
+    "scikit-learn==1.9.1",
+    "tzdata==2026.6",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "hypothesis==6.170.28",
+    "ruff==0.17.6",
+    "mypy==2.4.1",
+    "types-PyYAML==6.0.12.20261122",
+]
+
+[tool.uv]
+# Not built as a wheel: no build backend to pin. Code runs as `python -m yuguard` with src/ on the path.
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PL", "N", "S", "C4", "PT", "RET", "ARG"]
+ignore = [
+    "PLR2004", # magic values are fine in tests and thresholds come from policy YAML
+    "PLR0913", # constructors take explicit config
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "S311"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src"
+files = ["src", "tests"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "slow: long-running tests (500+ call concurrency, multiprocess, multi-seed breaker)",
+]
+
+[tool.coverage.run]
+source = ["src/yuguard"]
+branch = true
+# __main__.py is a 1-line shim exercised through a subprocess in tests/e2e (not measured in-process).
+omit = ["src/yuguard/__main__.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+    "\\.\\.\\.",
+]
