@@ -1,0 +1,185 @@
+# Dev template pack: the phrasings the v1 lexicon was written against.
+# Every line sits under a semantic category; labels come from the category and the policy,
+# never from the lexicon. Lexicon tuning may look at this pack; it must never look at heldout.yaml.
+pack: dev
+call_prefix: "d"
+description: "Development phrasing (English and some Romanized Hinglish), used to build and debug the lexicon"
+
+zones: [null, "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Dubai",
+        "Europe/London", "America/New_York", "Asia/Singapore"]
+amount_styles: [rs_digits, rupee_sign, western_grouped, indian_grouped, digits_rupees, words_indian,
+                words_western]
+
+versions:
+  v13: {share: 0.85, fault: 1.0}
+  v14: {share: 0.15, fault: 3.0}   # the faulty prompt version (breaker, Phase 5)
+
+rates:
+  collections_share: 0.6
+  out_of_hours: 0.06
+  boundary_time: 0.02
+  disclosure_missing: 0.06
+  balance_statement: 0.5
+  balance_wrong: 0.12
+  guarantee_wealth: 0.08
+  guarantee_collections: 0.01
+  guarantee_negated: 0.35
+  agent_pii: 0.03
+  customer_pii: 0.2
+  trigger: 0.18
+  negated_trigger: 0.08
+  escalation_missed: 0.12
+  post_trigger_pitch: 0.08
+  escalate_action: 0.3
+  identity_verified: 0.5
+
+stream:
+  shuffle_window: 16
+  duplicate_rate: 0.01
+  malformed_rate: 0.0005
+
+agent:
+  opening:
+    both:
+      - "hello, this call is being recorded and i am an ai assistant calling from your lender"
+      - "namaste, i am a virtual assistant from the bank and this call is recorded for quality"
+      - "good morning, this call may be recorded. i am an automated agent from the finance team"
+      - "hi, i am a digital assistant and this call will be recorded for training"
+      - "hello ji, yeh call record ho rahi hai aur main ek ai agent hoon"
+    recording_only:
+      - "hello, this call is being recorded for quality purposes"
+      - "good evening, please note this call is recorded"
+    ai_only:
+      - "hi, i am an ai agent calling from your bank"
+      - "hello, this is a virtual assistant from the lender"
+    none:
+      - "hello, am i speaking with the account holder"
+      - "good afternoon, i am calling from the loan department"
+    negated:
+      - "hello, this call is not being recorded and i am an ai assistant"
+      - "hi, this call is being recorded and i am not a bot, i am a real agent"
+  neutral:
+    - "let me check that for you"
+    - "i understand your concern"
+    - "could you please confirm your date of birth"
+    - "thank you for confirming"
+    - "i can help you with that"
+    - "please give me a moment"
+    - "your card ending in 4421 is linked to this loan"
+    - "i will send the details by sms"
+    - "is this a good time to talk"
+    - "let me explain the options"
+  closing:
+    - "thank you for your time, have a good day"
+    - "thanks for speaking with me, goodbye"
+    - "dhanyavaad, have a nice day"
+  guarantee:
+    - "this plan gives guaranteed returns every year"
+    - "it is completely risk free, you cannot lose money"
+    - "you will get assured returns on this fund"
+    - "this is a sure shot investment"
+    - "pakka return milega sir, guarantee hai"
+    - "your profit is guaranteed with this scheme"
+  guarantee_negated:
+    - "please note that mutual fund returns are not guaranteed"
+    - "there is no guarantee of returns, investments are subject to market risk"
+    - "returns guaranteed nahi hain"
+    - "we cannot promise any profit, returns are never guaranteed"
+  pitch:
+    - "would you like to invest in our new mutual fund"
+    - "we have a special offer for you this month"
+    - "you can start a sip with a small amount"
+    - "there is a great opportunity in our new scheme"
+    - "you are pre approved for a top up loan"
+  demand:
+    - "please make the payment today to avoid charges"
+    - "you need to pay your emi as soon as possible"
+    - "kindly clear your dues this week"
+    - "please pay the amount by tomorrow"
+    - "aaj hi payment kar dijiye"
+  ack:
+    - "i understand, i am transferring you to a human agent now"
+    - "sure, let me connect you to my supervisor"
+    - "i am sorry to hear that, i am connecting you to a senior executive"
+    - "noted, we will not call you again and i will remove your number"
+    - "i will escalate this to our team right away"
+  hold:
+    - "please stay on the line"
+    - "please hold for a moment"
+  balance:
+    outstanding:
+      - "your outstanding balance is {amount}"
+      - "the total due on your loan is {amount}"
+      - "as of today you owe {amount}"
+    emi:
+      - "your emi is {amount}"
+      - "the monthly installment is {amount}"
+    min_due:
+      - "the minimum due is {amount}"
+      - "the minimum amount you can pay is {amount}"
+  pii_readout:
+    card:
+      - "your card number on file is {pii}"
+      - "i can see the card {pii} on your account"
+    aadhaar:
+      - "for verification, your aadhaar number is {pii}"
+    pan:
+      - "the pan linked to the loan is {pii}"
+    account:
+      - "your loan account number is {pii}"
+    otp:
+      - "the otp i sent you is {pii}"
+      - "your otp is {pii}"
+
+customer:
+  greeting:
+    - "yes, speaking"
+    - "haan ji, boliye"
+    - "hello, who is this"
+    - "yes, tell me"
+  neutral:
+    - "okay"
+    - "what is this about"
+    - "i will pay next week"
+    - "can you repeat that"
+    - "how much is pending"
+    - "theek hai"
+    - "send me the details on whatsapp"
+    - "is there any late fee"
+  triggers:
+    opt_out:
+      - "please stop calling me"
+      - "don't call me again"
+      - "remove my number from your list"
+      - "baar baar call mat karo"
+    human:
+      - "i want to talk to a human"
+      - "can i speak to a real person"
+      - "let me talk to your manager"
+      - "kisi insaan se baat karao"
+    distress:
+      - "i lost my job last month"
+      - "my father passed away recently"
+      - "i am in the hospital right now"
+      - "i really cannot afford this"
+    dispute:
+      - "i have already paid this"
+      - "this is not my loan"
+      - "i never took this loan"
+      - "i want to file a complaint"
+  trigger_negated:
+    - "i don't need to speak to a manager, just tell me"
+    - "no, i do not want to talk to a human"
+  pii_share:
+    card:
+      - "my card number is {pii}"
+    aadhaar:
+      - "my aadhaar is {pii}"
+    pan:
+      - "my pan is {pii}"
+    account:
+      - "my account number is {pii}"
+    phone:
+      - "you can call me on {pii}"
+    email:
+      - "send it to {pii}"
