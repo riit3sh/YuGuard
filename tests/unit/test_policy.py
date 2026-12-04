@@ -76,6 +76,7 @@ def test_bare_no_in_yaml_is_caught() -> None:
         (("negation", "window_before"), -1, "windows"),
         (("negation", "after"), ["two words"], "single word"),
         (("audit", "evidence_context_words"), -1, "evidence_context_words"),
+        (("stream", "max_pending_frames"), 0, "max_pending_frames"),
         (("escalation", "ack_intents"), ["NOPE"], "unknown intent"),
         (("intents", "PITCH", "phrases"), ["sip", "SIP"], "duplicate phrases"),
         (("intents", "PITCH", "phrases"), ["sip", "..."], "has no words"),

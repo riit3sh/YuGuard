@@ -2,8 +2,8 @@
 
 ``Pipeline`` is built once from a policy and shared read-only by every call. ``CallSession``
 holds all mutable state for exactly one call (shields of open turns, FSM, audit chain), so calls
-cannot leak into each other. Frames must arrive deduplicated and in seq order; the
-ordering/idempotency buffer in front of the session is added in Phase 3.
+cannot leak into each other. Frames must arrive deduplicated and in seq order: that is the job of
+``yuguard.core.call.CallProcessor``, which sits in front of every session.
 
 Decisions are made when a turn completes (its eot chunk, or call_end for a turn left open), so
 any chunking of a turn yields the same decision (I7).
@@ -102,6 +102,14 @@ class CallSession:
     @property
     def closed(self) -> bool:
         return self._closed
+
+    @property
+    def chain(self) -> AuditChain:
+        return self._chain
+
+    @property
+    def start_seq(self) -> int:
+        return self._start.seq
 
     # ---- frames ---------------------------------------------------------------------------
     def started(self) -> StepOutput:
@@ -278,9 +286,22 @@ class CallSession:
         start, end = view.char_span(first, last)
         return tagged.text.slice(start, end)
 
-    def _anomaly(self, seq: int, ts: datetime, name: str) -> AuditRecord:
+    def anomaly(self, seq: int, ts: datetime, name: str, detail: str = "") -> StepOutput:
+        """Record a stream anomaly found in front of the session (ordering buffer)."""
+        return StepOutput(audit=(self._anomaly(seq, ts, name, detail),))
+
+    def end_without_call_end(self, seq: int, ts: datetime) -> StepOutput:
+        """Close a call whose call_end never arrived (end of stream). ``seq``/``ts`` are those of
+        the last frame applied, so no event time is invented."""
+        if self._closed:
+            return StepOutput()
+        record = self._anomaly(seq, ts, "CALL_WITHOUT_END")
+        out = self._end(CallEnd(call_id=self.ctx.call_id, seq=seq, ts=ts))
+        return StepOutput(decisions=out.decisions, audit=(record, *out.audit), summary=out.summary)
+
+    def _anomaly(self, seq: int, ts: datetime, name: str, detail: str = "") -> AuditRecord:
         self._anomalies.append(name)
-        return self._chain.append(seq=seq, ts=ts, kind=AuditKind.ANOMALY, text=EMPTY_REDACTED, detail=name)
+        return anomaly_record(self._chain, seq, ts, name, detail)
 
     def _summary(self, end_ts: datetime) -> CallSummary:
         fsm = self._fsm
@@ -297,6 +318,12 @@ class CallSession:
             violations=tuple(self._violations),
             anomalies=tuple(self._anomalies),
         )
+
+
+def anomaly_record(chain: AuditChain, seq: int, ts: datetime, name: str, detail: str = "") -> AuditRecord:
+    """The one way an anomaly is written, whether by a session or by a closed call's tombstone."""
+    text = f"{name} {detail}" if detail else name
+    return chain.append(seq=seq, ts=ts, kind=AuditKind.ANOMALY, text=EMPTY_REDACTED, detail=text)
 
 
 def _decide(rules: tuple[AnyRule, ...], violations: tuple[Violation, ...]) -> Decision:

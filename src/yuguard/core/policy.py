@@ -54,6 +54,10 @@ class AuditConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fiel
     evidence_context_words: int
 
 
+class StreamConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    max_pending_frames: int  # per call: out-of-order frames held back before a gap is skipped
+
+
 class RuleSpec(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
     id: str
     tier: Literal["must", "should"]
@@ -74,6 +78,7 @@ class Policy(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=Tr
     intents: dict[str, IntentSpec]
     escalation: EscalationConfig
     audit: AuditConfig
+    stream: StreamConfig
     rules: tuple[RuleSpec, ...]
     digest: str = ""  # sha256 of the source text, filled in by parse_policy
 
@@ -109,6 +114,8 @@ def _validate(policy: Policy) -> None:
     ]
     if policy.audit.evidence_context_words < 0:
         problems.append("audit.evidence_context_words: must be >= 0")
+    if policy.stream.max_pending_frames < 1:
+        problems.append("stream.max_pending_frames: must be >= 1")
     if problems:
         raise PolicyError("; ".join(problems))
 

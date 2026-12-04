@@ -3,8 +3,8 @@
 Every call has its own chain, starting at ``genesis(call_id)``. Each record stores the previous
 record's hash and its own hash = SHA-256(canonical JSON of the record without ``hash``). Editing,
 dropping, reordering or inserting a record breaks the chain at that point. Per-call chains make
-the log identical whatever the shard count (I8); a run-level manifest of chain heads (Phase 3/4)
-catches a whole call being dropped.
+the log identical whatever the shard count (I8); a run-level manifest of chain heads (written by
+``yuguard.adapters.audit_log``) catches a whole call, or a chain's tail, being dropped.
 
 Text fields are ``RedactedText`` and are re-checked at runtime, so a plain ``str`` that slipped
 past the type checker is still refused.
@@ -90,6 +90,10 @@ class AuditChain:
     @property
     def head(self) -> str:
         return self._head
+
+    @property
+    def length(self) -> int:
+        return self._index
 
     def append(
         self,

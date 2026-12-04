@@ -107,6 +107,12 @@ escalation:
 audit:
   evidence_context_words: 4  # words kept on each side of the matched span in violation evidence
 
+stream:
+  # Per call, frames that arrive ahead of a missing seq are held back (and applied in seq order
+  # once it arrives). Past this many held-back frames the gap is skipped with a SEQ_GAP anomaly,
+  # so memory per call stays bounded. Reordering within this distance never changes a result (I3).
+  max_pending_frames: 256
+
 rules:
   - id: R01_CALLING_HOURS
     tier: must

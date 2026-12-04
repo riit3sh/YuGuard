@@ -9,8 +9,8 @@ import pytest
 from tests.factories import CallBuilder, disclosed, pipeline, run_call
 from yuguard.core.audit import AuditKind
 from yuguard.core.redaction import RawText
-from yuguard.core.session import _decide
-from yuguard.core.types import ActionName, CallEnd, Decision, Speaker, Utterance
+from yuguard.core.session import StepOutput, _decide
+from yuguard.core.types import ActionName, CallEnd, CallStart, Decision, Speaker, Utterance
 
 
 def test_summary_counts_and_escalation() -> None:
@@ -95,3 +95,18 @@ def test_decision_precedence() -> None:
     assert [d.rank for d in Decision] == [0, 1, 2, 3]
     assert not Decision.ALLOW.blocks_speech
     assert Decision.BLOCK.blocks_speech
+
+
+def test_end_without_call_end_closes_once() -> None:
+    frames = disclosed().frames
+    start = frames[0]
+    assert isinstance(start, CallStart)
+    session, _ = pipeline().open_call(start)
+    turn = frames[1]
+    assert isinstance(turn, Utterance)
+    session.process(turn)
+    first = session.end_without_call_end(turn.seq, turn.ts)
+    assert first.summary is not None
+    assert first.summary.anomalies == ("CALL_WITHOUT_END",)
+    assert [r.kind for r in first.audit] == [AuditKind.ANOMALY, AuditKind.CALL_END]
+    assert session.end_without_call_end(turn.seq, turn.ts) == StepOutput()
