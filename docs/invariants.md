@@ -28,7 +28,24 @@ Quarantined input lines (Phase 3) keep only the line number, an error category a
 path (`$.speaker`), never the line or msgspec's error message, because those messages quote
 input values (`Invalid enum value '4111111111111111'`).
 
-**End-to-end half (Phase 4):** every byte of every CLI output is scanned.
+**End-to-end half (Phase 4):** `test_end_to_end_no_pii_in_any_output`. The whole `yuguard run`
+pipeline runs in a subprocess (300 simulated dev calls, 2 workers). Every file it writes except
+the simulated input `dev/input/frames.jsonl` (labels, audit shards, heads, summaries, quarantine,
+eval, report JSON and HTML, manifest, timings), its stdout and its stderr are scanned for every
+card, Aadhaar, phone, account number, PAN and email the simulator injected. The scan undoes the
+renderings: spoken digits ("double nine", "oh") become digits, separators between digits are
+dropped, and letter O and digit 0 compare equal for PANs. Not vacuous: the same scanner must find
+at least 95% of the injected values in the input's turn texts. Mutation check: setting
+`min_id_digits` to 30 makes the test fail on an audit shard file. Short secrets (4-6 digit OTPs)
+are left to the shield half, because a file-wide scan cannot tell them from timestamps.
+
+The PAN shape the simulator produces exposed a real leak in Phase 4: a PAN ending in the letter O
+("ABCDE1234O") was read as a spoken zero and kept as "abcde 12340". Fixed in `93cced8`; the
+shield-half PAN test now folds O/0 and failed before the fix.
+
+Known gap found by the held-out evaluation (docs/EVAL.md): a short code read out without a cue
+word ("please read back the code, it's 4829") is not redacted. It is outside the scope above
+(secrets need a cue word) and is fixed as a post-freeze policy change in Phase 5.
 
 ## I2: zero cross-call leakage
 `test_inv2_no_cross_call_leakage.py`. 1000 random calls (`tests/callgen.py`: every must-tier
@@ -137,3 +154,21 @@ once per trigger. Once a trigger has happened (or the agent escalated on its own
 pitch or payment demand fires R09. A call that ends before the agent speaks again is not
 flagged. Scope: the trigger and behaviour phrasings in the test; the allowance is read from the
 policy. Mutation check: an off-by-one in R08 makes this test fail.
+
+## I8: determinism across worker counts, runs and hash seeds
+`test_inv8_determinism.py`. The `yuguard run` pipeline (150 simulated calls, seeds 1 and 2) is run
+with 1, 2 and 4 workers and once more with 1 worker; then in subprocesses with `PYTHONHASHSEED` 0
+and 12345 against an in-process run. Byte-identical in every case: the simulated input and labels,
+`summaries.jsonl`, `quarantine.jsonl`, `audit_heads.json` (which fingerprints every per-call audit
+chain), `eval.json` and `report.json`. Different seeds give different data (sanity check).
+
+Not compared, by design: `manifest.json` and `timings.json` (time of day, durations, the worker
+count) and the layout of the per-shard audit files (which shard file holds a call depends on the
+worker count; its chain does not). Writing this test found that `report.json` held the worker
+count; it was moved to `timings.json`.
+
+Why it holds: per-call state is owned by one shard (blake2b routing, never `hash()`); outputs are
+merged in a fixed order (call id, line number); every set that reaches an output is sorted;
+the simulator and the bootstrap use seeded generators keyed by strings, not process state.
+Mutation check: writing the audited intent names in set order instead of sorted makes both the
+worker-count and the hash-seed tests fail.
