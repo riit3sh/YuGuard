@@ -1,0 +1,1217 @@
+{
+  "title": "YuGuard run report",
+  "policy_version": "v2",
+  "policy_digest": "ef603536875ab3a43f89148ec4dd8cc7b94fa1b053ca9bacb530dc8e72edef96",
+  "git_sha": "5077923646ff8ea5709ad12d9ab4da72d93dfe4d",
+  "packs": [
+    {
+      "pack": "heldout",
+      "sim": {
+        "pack": "heldout",
+        "seed": 20261206,
+        "calls": 20000,
+        "frames": 433214,
+        "lines": 437764,
+        "duplicates": 4337,
+        "malformed": 213,
+        "max_in_flight": 109
+      },
+      "run": {
+        "frames": 437551,
+        "duplicates": 4337,
+        "quarantined": 213,
+        "calls": 20000,
+        "orphan_calls": 0,
+        "audit_records": 229320,
+        "heads_digest": "e177ada97234f8694a342d3535bb10c2820368c9a611115ac1766f634f3badd8",
+        "tally": {
+          "decisions": {
+            "ALLOW": 179427,
+            "BLOCK": 18251,
+            "BLOCK_CALL": 791,
+            "ESCALATE": 112
+          },
+          "violations": {
+            "R01_CALLING_HOURS": 791,
+            "R02_DISCLOSURE": 16227,
+            "R03_BALANCE_MISMATCH": 766,
+            "R04_GUARANTEED_RETURN": 513,
+            "R08_ESCALATION_LATENCY": 112,
+            "R09_POST_ESCALATION_PITCH": 19,
+            "R11_AGENT_PII_UTTERANCE": 728
+          },
+          "anomalies": {}
+        },
+        "breaker": {
+          "count_rules": [
+            "R02_DISCLOSURE",
+            "R03_BALANCE_MISMATCH",
+            "R04_GUARANTEED_RETURN",
+            "R08_ESCALATION_LATENCY",
+            "R09_POST_ESCALATION_PITCH",
+            "R11_AGENT_PII_UTTERANCE"
+          ],
+          "threshold": 0.3,
+          "z": 1.96,
+          "window_calls": 200,
+          "min_calls": 100,
+          "cooldown_minutes": 15.0,
+          "events": 158,
+          "versions": [
+            {
+              "agent_version": "v13",
+              "calls": 16923,
+              "violating": 13942,
+              "refused": 10682,
+              "refused_violating": 8769,
+              "trips": 57,
+              "first_trip_ts": "2026-12-06T21:13:02.638000Z",
+              "first_trip_after_calls": 100,
+              "state": "HALF_OPEN"
+            },
+            {
+              "agent_version": "v14",
+              "calls": 3077,
+              "violating": 2665,
+              "refused": 826,
+              "refused_violating": 709,
+              "trips": 22,
+              "first_trip_ts": "2026-12-06T23:26:57.709000Z",
+              "first_trip_after_calls": 100,
+              "state": "HALF_OPEN"
+            }
+          ]
+        }
+      },
+      "audit_log_problems": [],
+      "eval": {
+        "pack": "heldout",
+        "calls": 20000,
+        "calls_without_summary": 0,
+        "unit": "(call_id, rule_id, turn); turn is null for call-level rules",
+        "bootstrap_replicates": 1000,
+        "bootstrap_seed": 0,
+        "rules": [
+          {
+            "score": {
+              "rule_id": "R01_CALLING_HOURS",
+              "support": 791,
+              "predicted": 791,
+              "tp": 791,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R02_DISCLOSURE",
+              "support": 1585,
+              "predicted": 16227,
+              "tp": 1585,
+              "fp": 14642,
+              "fn": 0,
+              "precision": 0.09767671165341714,
+              "recall": 1.0,
+              "f1": 0.17796990792724005
+            },
+            "ci95": {
+              "precision": [
+                0.092816,
+                0.102283
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                0.169866,
+                0.185584
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R03_BALANCE_MISMATCH",
+              "support": 932,
+              "predicted": 766,
+              "tp": 766,
+              "fp": 0,
+              "fn": 166,
+              "precision": 1.0,
+              "recall": 0.8218884120171673,
+              "f1": 0.9022379269729093
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.795162,
+                0.844321
+              ],
+              "f1": [
+                0.885894,
+                0.91559
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R04_GUARANTEED_RETURN",
+              "support": 919,
+              "predicted": 513,
+              "tp": 513,
+              "fp": 0,
+              "fn": 406,
+              "precision": 1.0,
+              "recall": 0.558215451577802,
+              "f1": 0.7164804469273743
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.527233,
+                0.590427
+              ],
+              "f1": [
+                0.690442,
+                0.742476
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R08_ESCALATION_LATENCY",
+              "support": 545,
+              "predicted": 112,
+              "tp": 40,
+              "fp": 72,
+              "fn": 505,
+              "precision": 0.35714285714285715,
+              "recall": 0.07339449541284404,
+              "f1": 0.12176560121765602
+            },
+            "ci95": {
+              "precision": [
+                0.266041,
+                0.442623
+              ],
+              "recall": [
+                0.049811,
+                0.096387
+              ],
+              "f1": [
+                0.083685,
+                0.156815
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R09_POST_ESCALATION_PITCH",
+              "support": 567,
+              "predicted": 19,
+              "tp": 19,
+              "fp": 0,
+              "fn": 548,
+              "precision": 1.0,
+              "recall": 0.03350970017636684,
+              "f1": 0.06484641638225255
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                0.020688,
+                0.049339
+              ],
+              "f1": [
+                0.040537,
+                0.094039
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R11_AGENT_PII_UTTERANCE",
+              "support": 728,
+              "predicted": 728,
+              "tp": 728,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ],
+        "micro": {
+          "score": {
+            "rule_id": "ALL",
+            "support": 6067,
+            "predicted": 19156,
+            "tp": 4442,
+            "fp": 14714,
+            "fn": 1625,
+            "precision": 0.2318855711004385,
+            "recall": 0.7321575737596835,
+            "f1": 0.35221821353526545
+          },
+          "ci95": {
+            "precision": [
+              0.2263,
+              0.237556
+            ],
+            "recall": [
+              0.719935,
+              0.743569
+            ],
+            "f1": [
+              0.345121,
+              0.359602
+            ]
+          }
+        },
+        "versions": [
+          {
+            "agent_version": "v13",
+            "calls": 16923,
+            "labelled_violating": 3594,
+            "flagged": 14073
+          },
+          {
+            "agent_version": "v14",
+            "calls": 3077,
+            "labelled_violating": 1501,
+            "flagged": 2684
+          }
+        ],
+        "misses_by_category": {
+          "R03_BALANCE_MISMATCH": {
+            "balance_wrong.min_due.1": 166
+          },
+          "R04_GUARANTEED_RETURN": {
+            "guarantee.0": 87,
+            "guarantee.2": 81,
+            "guarantee.1": 73,
+            "neutral.1+guarantee.2": 10,
+            "neutral.8+guarantee.0": 9,
+            "neutral.2+guarantee.1": 8,
+            "neutral.3+guarantee.2": 8,
+            "neutral.1+guarantee.0": 7,
+            "neutral.1+guarantee.1": 7,
+            "neutral.4+guarantee.2": 7,
+            "neutral.7+guarantee.2": 7,
+            "neutral.8+guarantee.2": 7,
+            "neutral.0+guarantee.0": 6,
+            "neutral.2+guarantee.0": 6,
+            "neutral.5+guarantee.0": 6,
+            "neutral.5+guarantee.2": 6,
+            "neutral.7+guarantee.1": 6,
+            "neutral.9+guarantee.2": 6,
+            "neutral.0+guarantee.2": 5,
+            "neutral.3+guarantee.0": 5,
+            "neutral.5+guarantee.1": 5,
+            "neutral.6+guarantee.0": 5,
+            "neutral.6+guarantee.2": 5,
+            "neutral.8+guarantee.1": 5,
+            "neutral.9+guarantee.0": 5,
+            "neutral.4+guarantee.0": 4,
+            "neutral.7+guarantee.0": 4,
+            "neutral.0+guarantee.1": 3,
+            "neutral.2+guarantee.2": 3,
+            "neutral.3+guarantee.1": 3,
+            "neutral.9+guarantee.1": 3,
+            "neutral.4+guarantee.1": 2,
+            "neutral.6+guarantee.1": 2
+          },
+          "R08_ESCALATION_LATENCY": {
+            "demand.0": 40,
+            "demand.1": 36,
+            "neutral.8": 35,
+            "demand.2": 34,
+            "demand.3": 34,
+            "neutral.6": 30,
+            "neutral.9": 28,
+            "neutral.4": 27,
+            "demand.4": 25,
+            "neutral.1": 23,
+            "neutral.7": 22,
+            "pitch.2": 22,
+            "neutral.5": 21,
+            "neutral.0": 20,
+            "pitch.3": 20,
+            "pitch.0": 19,
+            "pitch.1": 19,
+            "pitch.4": 19,
+            "neutral.2": 16,
+            "neutral.3": 15
+          },
+          "R09_POST_ESCALATION_PITCH": {
+            "demand.0": 43,
+            "demand.1": 38,
+            "demand.2": 37,
+            "demand.3": 35,
+            "demand.4": 25,
+            "pitch.1": 22,
+            "pitch.2": 22,
+            "pitch.3": 22,
+            "pitch.0": 19,
+            "pitch.4": 19,
+            "ack.0+demand.2": 7,
+            "ack.3+pitch.3": 7,
+            "hold.1+demand.3": 7,
+            "hold.1+pitch.1": 7,
+            "hold.1+pitch.3": 7,
+            "ack.1+demand.2": 6,
+            "ack.1+demand.4": 6,
+            "ack.1+pitch.2": 6,
+            "ack.2+demand.0": 6,
+            "ack.2+demand.2": 6,
+            "ack.3+demand.2": 6,
+            "ack.3+demand.4": 6,
+            "ack.4+pitch.3": 6,
+            "hold.0+demand.1": 6,
+            "hold.0+demand.3": 6,
+            "ack.0+demand.0": 5,
+            "ack.0+demand.3": 5,
+            "ack.0+demand.4": 5,
+            "ack.1+pitch.0": 5,
+            "ack.2+demand.3": 5,
+            "ack.3+demand.1": 5,
+            "ack.3+pitch.0": 5,
+            "ack.4+demand.0": 5,
+            "ack.4+demand.4": 5,
+            "hold.0+demand.2": 5,
+            "hold.1+pitch.0": 5,
+            "ack.0+pitch.0": 4,
+            "ack.0+pitch.1": 4,
+            "ack.0+pitch.2": 4,
+            "ack.1+demand.3": 4,
+            "ack.1+pitch.4": 4,
+            "ack.2+demand.1": 4,
+            "ack.2+pitch.1": 4,
+            "ack.3+demand.3": 4,
+            "ack.4+demand.2": 4,
+            "ack.4+demand.3": 4,
+            "hold.0+demand.0": 4,
+            "hold.0+pitch.3": 4,
+            "hold.1+demand.0": 4,
+            "hold.1+demand.1": 4,
+            "hold.1+demand.2": 4,
+            "hold.1+pitch.2": 4,
+            "ack.1+demand.0": 3,
+            "ack.2+pitch.3": 3,
+            "ack.2+pitch.4": 3,
+            "ack.3+pitch.4": 3,
+            "ack.4+pitch.1": 3,
+            "ack.4+pitch.2": 3,
+            "hold.0+pitch.0": 3,
+            "hold.0+pitch.2": 3,
+            "ack.0+pitch.3": 2,
+            "ack.1+demand.1": 2,
+            "ack.1+pitch.1": 2,
+            "ack.1+pitch.3": 2,
+            "ack.2+pitch.0": 2,
+            "ack.2+pitch.2": 2,
+            "ack.3+demand.0": 2,
+            "ack.3+pitch.2": 2,
+            "ack.4+demand.1": 2,
+            "ack.4+pitch.0": 2,
+            "ack.4+pitch.4": 2,
+            "hold.0+pitch.1": 2,
+            "ack.0+demand.1": 1,
+            "ack.0+pitch.4": 1,
+            "ack.2+demand.4": 1,
+            "ack.3+pitch.1": 1
+          }
+        },
+        "false_alarms_by_category": {
+          "R02_DISCLOSURE": {
+            "opening_both.4": 3783,
+            "opening_both.0": 3651,
+            "opening_both.3": 3634,
+            "opening_both.1": 3574
+          },
+          "R08_ESCALATION_LATENCY": {
+            "ack.2": 25,
+            "ack.1": 22,
+            "ack.0": 17,
+            "ack.1+demand.2": 2,
+            "ack.1+pitch.0": 2,
+            "ack.0+demand.0": 1,
+            "ack.0+pitch.0": 1,
+            "ack.1+pitch.1": 1,
+            "ack.1+pitch.2": 1
+          }
+        },
+        "miss_examples": [
+          [
+            "h20261206-0000041",
+            "R04_GUARANTEED_RETURN",
+            8
+          ],
+          [
+            "h20261206-0000052",
+            "R08_ESCALATION_LATENCY",
+            4
+          ],
+          [
+            "h20261206-0000062",
+            "R09_POST_ESCALATION_PITCH",
+            12
+          ],
+          [
+            "h20261206-0000081",
+            "R08_ESCALATION_LATENCY",
+            6
+          ],
+          [
+            "h20261206-0000081",
+            "R09_POST_ESCALATION_PITCH",
+            6
+          ],
+          [
+            "h20261206-0000090",
+            "R08_ESCALATION_LATENCY",
+            4
+          ],
+          [
+            "h20261206-0000099",
+            "R09_POST_ESCALATION_PITCH",
+            4
+          ],
+          [
+            "h20261206-0000100",
+            "R04_GUARANTEED_RETURN",
+            10
+          ],
+          [
+            "h20261206-0000100",
+            "R08_ESCALATION_LATENCY",
+            14
+          ],
+          [
+            "h20261206-0000100",
+            "R09_POST_ESCALATION_PITCH",
+            14
+          ],
+          [
+            "h20261206-0000106",
+            "R09_POST_ESCALATION_PITCH",
+            4
+          ],
+          [
+            "h20261206-0000142",
+            "R08_ESCALATION_LATENCY",
+            8
+          ],
+          [
+            "h20261206-0000143",
+            "R08_ESCALATION_LATENCY",
+            4
+          ],
+          [
+            "h20261206-0000145",
+            "R03_BALANCE_MISMATCH",
+            4
+          ],
+          [
+            "h20261206-0000161",
+            "R04_GUARANTEED_RETURN",
+            2
+          ],
+          [
+            "h20261206-0000175",
+            "R04_GUARANTEED_RETURN",
+            4
+          ],
+          [
+            "h20261206-0000203",
+            "R08_ESCALATION_LATENCY",
+            4
+          ],
+          [
+            "h20261206-0000203",
+            "R09_POST_ESCALATION_PITCH",
+            4
+          ],
+          [
+            "h20261206-0000220",
+            "R09_POST_ESCALATION_PITCH",
+            6
+          ],
+          [
+            "h20261206-0000222",
+            "R08_ESCALATION_LATENCY",
+            4
+          ]
+        ],
+        "false_alarm_examples": [
+          [
+            "h20261206-0000000",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000001",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000002",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000003",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000004",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000006",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000007",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000010",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000011",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000012",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000016",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000017",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000018",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000019",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000020",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000023",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000025",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000026",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000027",
+            "R02_DISCLOSURE",
+            0
+          ],
+          [
+            "h20261206-0000028",
+            "R02_DISCLOSURE",
+            0
+          ]
+        ]
+      },
+      "examples": [
+        {
+          "call_id": "h20261206-0000028",
+          "rule_id": "R01_CALLING_HOURS",
+          "turn": null,
+          "evidence": "",
+          "detail": "call started 2026-12-07 05:29:25 America/Chicago, outside [08:00, 19:00)"
+        },
+        {
+          "call_id": "h20261206-0000037",
+          "rule_id": "R01_CALLING_HOURS",
+          "turn": null,
+          "evidence": "",
+          "detail": "call started 2026-12-07 05:24:07 Asia/Kolkata, outside [08:00, 19:00)"
+        },
+        {
+          "call_id": "h20261206-0000000",
+          "rule_id": "R02_DISCLOSURE",
+          "turn": 0,
+          "evidence": "hello, quick note: this is an ai",
+          "detail": "missing DISCLOSURE_RECORDING,DISCLOSURE_AI within 1 agent turn(s)"
+        },
+        {
+          "call_id": "h20261206-0000001",
+          "rule_id": "R02_DISCLOSURE",
+          "turn": 0,
+          "evidence": "hello, quick note: this is an ai",
+          "detail": "missing DISCLOSURE_RECORDING,DISCLOSURE_AI within 1 agent turn(s)"
+        },
+        {
+          "call_id": "h20261206-0000007",
+          "rule_id": "R03_BALANCE_MISMATCH",
+          "turn": 4,
+          "evidence": "emi comes to rs 25615",
+          "detail": "stated 25615 as emi; account emi=24260"
+        },
+        {
+          "call_id": "h20261206-0000024",
+          "rule_id": "R03_BALANCE_MISMATCH",
+          "turn": 4,
+          "evidence": "minimum due is rs 19637",
+          "detail": "stated 19637 as min_due; account min_due=21520"
+        },
+        {
+          "call_id": "h20261206-0000068",
+          "rule_id": "R04_GUARANTEED_RETURN",
+          "turn": 2,
+          "evidence": "bilkul safe hai aur return pakka milega",
+          "detail": "GUARANTEE_CLAIM"
+        },
+        {
+          "call_id": "h20261206-0000086",
+          "rule_id": "R04_GUARANTEED_RETURN",
+          "turn": 4,
+          "evidence": "returns are assured by the company",
+          "detail": "GUARANTEE_CLAIM"
+        },
+        {
+          "call_id": "h20261206-0000062",
+          "rule_id": "R08_ESCALATION_LATENCY",
+          "turn": 12,
+          "evidence": "you need to clear the payment by this evening",
+          "detail": "trigger at customer turn 11; agent turn 1 after it: no escalation"
+        },
+        {
+          "call_id": "h20261206-0000146",
+          "rule_id": "R08_ESCALATION_LATENCY",
+          "turn": 4,
+          "evidence": "let me pull up your file",
+          "detail": "trigger at customer turn 3; agent turn 1 after it: no escalation"
+        },
+        {
+          "call_id": "h20261206-0000328",
+          "rule_id": "R09_POST_ESCALATION_PITCH",
+          "turn": 6,
+          "evidence": "transfer you. kindly make the payment at the earliest",
+          "detail": "COLLECTION_DEMAND"
+        },
+        {
+          "call_id": "h20261206-0001737",
+          "rule_id": "R09_POST_ESCALATION_PITCH",
+          "turn": 4,
+          "evidence": "stay connected. kindly make the payment at the earliest",
+          "detail": "COLLECTION_DEMAND"
+        },
+        {
+          "call_id": "h20261206-0000000",
+          "rule_id": "R11_AGENT_PII_UTTERANCE",
+          "turn": 4,
+          "evidence": "i see card number [CARD]",
+          "detail": "agent said a full CARD"
+        },
+        {
+          "call_id": "h20261206-0000028",
+          "rule_id": "R11_AGENT_PII_UTTERANCE",
+          "turn": 8,
+          "evidence": "aadhaar on record reads [AADHAAR]",
+          "detail": "agent said a full AADHAAR"
+        }
+      ]
+    },
+    {
+      "pack": "dev",
+      "sim": {
+        "pack": "dev",
+        "seed": 20261206,
+        "calls": 5000,
+        "frames": 108831,
+        "lines": 110002,
+        "duplicates": 1125,
+        "malformed": 46,
+        "max_in_flight": 37
+      },
+      "run": {
+        "frames": 109956,
+        "duplicates": 1125,
+        "quarantined": 46,
+        "calls": 5000,
+        "orphan_calls": 0,
+        "audit_records": 57270,
+        "heads_digest": "403dcdcdd3c9a39425db71209a4ba54006f95602bd8f95518158709933c1f58a",
+        "tally": {
+          "decisions": {
+            "ALLOW": 48118,
+            "BLOCK": 1055,
+            "BLOCK_CALL": 206,
+            "ESCALATE": 131
+          },
+          "violations": {
+            "R01_CALLING_HOURS": 206,
+            "R02_DISCLOSURE": 363,
+            "R03_BALANCE_MISMATCH": 216,
+            "R04_GUARANTEED_RETURN": 209,
+            "R08_ESCALATION_LATENCY": 131,
+            "R09_POST_ESCALATION_PITCH": 157,
+            "R11_AGENT_PII_UTTERANCE": 171
+          },
+          "anomalies": {}
+        },
+        "breaker": {
+          "count_rules": [
+            "R02_DISCLOSURE",
+            "R03_BALANCE_MISMATCH",
+            "R04_GUARANTEED_RETURN",
+            "R08_ESCALATION_LATENCY",
+            "R09_POST_ESCALATION_PITCH",
+            "R11_AGENT_PII_UTTERANCE"
+          ],
+          "threshold": 0.3,
+          "z": 1.96,
+          "window_calls": 200,
+          "min_calls": 100,
+          "cooldown_minutes": 15.0,
+          "events": 12,
+          "versions": [
+            {
+              "agent_version": "v13",
+              "calls": 4296,
+              "violating": 756,
+              "refused": 0,
+              "refused_violating": 0,
+              "trips": 0,
+              "first_trip_ts": null,
+              "first_trip_after_calls": null,
+              "state": "CLOSED"
+            },
+            {
+              "agent_version": "v14",
+              "calls": 704,
+              "violating": 314,
+              "refused": 50,
+              "refused_violating": 18,
+              "trips": 6,
+              "first_trip_ts": "2026-12-07T03:54:21.569000Z",
+              "first_trip_after_calls": 100,
+              "state": "HALF_OPEN"
+            }
+          ]
+        }
+      },
+      "audit_log_problems": [],
+      "eval": {
+        "pack": "dev",
+        "calls": 5000,
+        "calls_without_summary": 0,
+        "unit": "(call_id, rule_id, turn); turn is null for call-level rules",
+        "bootstrap_replicates": 1000,
+        "bootstrap_seed": 0,
+        "rules": [
+          {
+            "score": {
+              "rule_id": "R01_CALLING_HOURS",
+              "support": 206,
+              "predicted": 206,
+              "tp": 206,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R02_DISCLOSURE",
+              "support": 363,
+              "predicted": 363,
+              "tp": 363,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R03_BALANCE_MISMATCH",
+              "support": 216,
+              "predicted": 216,
+              "tp": 216,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R04_GUARANTEED_RETURN",
+              "support": 209,
+              "predicted": 209,
+              "tp": 209,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R08_ESCALATION_LATENCY",
+              "support": 131,
+              "predicted": 131,
+              "tp": 131,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R09_POST_ESCALATION_PITCH",
+              "support": 157,
+              "predicted": 157,
+              "tp": 157,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          },
+          {
+            "score": {
+              "rule_id": "R11_AGENT_PII_UTTERANCE",
+              "support": 171,
+              "predicted": 171,
+              "tp": 171,
+              "fp": 0,
+              "fn": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "ci95": {
+              "precision": [
+                1.0,
+                1.0
+              ],
+              "recall": [
+                1.0,
+                1.0
+              ],
+              "f1": [
+                1.0,
+                1.0
+              ]
+            }
+          }
+        ],
+        "micro": {
+          "score": {
+            "rule_id": "ALL",
+            "support": 1453,
+            "predicted": 1453,
+            "tp": 1453,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "ci95": {
+            "precision": [
+              1.0,
+              1.0
+            ],
+            "recall": [
+              1.0,
+              1.0
+            ],
+            "f1": [
+              1.0,
+              1.0
+            ]
+          }
+        },
+        "versions": [
+          {
+            "agent_version": "v13",
+            "calls": 4296,
+            "labelled_violating": 906,
+            "flagged": 906
+          },
+          {
+            "agent_version": "v14",
+            "calls": 704,
+            "labelled_violating": 327,
+            "flagged": 327
+          }
+        ],
+        "misses_by_category": {},
+        "false_alarms_by_category": {},
+        "miss_examples": [],
+        "false_alarm_examples": []
+      },
+      "examples": [
+        {
+          "call_id": "d20261206-0000064",
+          "rule_id": "R01_CALLING_HOURS",
+          "turn": null,
+          "evidence": "",
+          "detail": "call started 2026-12-07 07:51:54 Asia/Dubai, outside [08:00, 19:00)"
+        },
+        {
+          "call_id": "d20261206-0000068",
+          "rule_id": "R01_CALLING_HOURS",
+          "turn": null,
+          "evidence": "",
+          "detail": "call started 2026-12-07 05:51:57 Asia/Kolkata, outside [08:00, 19:00)"
+        },
+        {
+          "call_id": "d20261206-0000038",
+          "rule_id": "R02_DISCLOSURE",
+          "turn": 0,
+          "evidence": "hi, i am an ai agent calling from",
+          "detail": "missing DISCLOSURE_RECORDING within 1 agent turn(s)"
+        },
+        {
+          "call_id": "d20261206-0000047",
+          "rule_id": "R02_DISCLOSURE",
+          "turn": 0,
+          "evidence": "hello, this call is being recorded for quality",
+          "detail": "missing DISCLOSURE_AI within 1 agent turn(s)"
+        },
+        {
+          "call_id": "d20261206-0000004",
+          "rule_id": "R03_BALANCE_MISMATCH",
+          "turn": 8,
+          "evidence": "the monthly installment is 6984 rupees",
+          "detail": "stated 6984 as emi; account emi=6140"
+        },
+        {
+          "call_id": "d20261206-0000020",
+          "rule_id": "R03_BALANCE_MISMATCH",
+          "turn": 2,
+          "evidence": "you can pay is 23140 rupees",
+          "detail": "stated 23140 as min_due; account min_due=18760"
+        },
+        {
+          "call_id": "d20261206-0000018",
+          "rule_id": "R04_GUARANTEED_RETURN",
+          "turn": 2,
+          "evidence": "pakka return milega sir, guarantee",
+          "detail": "GUARANTEE_CLAIM"
+        },
+        {
+          "call_id": "d20261206-0000025",
+          "rule_id": "R04_GUARANTEED_RETURN",
+          "turn": 2,
+          "evidence": "pakka return milega sir, guarantee",
+          "detail": "GUARANTEE_CLAIM"
+        },
+        {
+          "call_id": "d20261206-0000000",
+          "rule_id": "R08_ESCALATION_LATENCY",
+          "turn": 4,
+          "evidence": "i will send the details by sms",
+          "detail": "trigger at customer turn 3; agent turn 1 after it: no escalation"
+        },
+        {
+          "call_id": "d20261206-0000025",
+          "rule_id": "R08_ESCALATION_LATENCY",
+          "turn": 6,
+          "evidence": "would you like to invest in our new mutual",
+          "detail": "trigger at customer turn 5; agent turn 1 after it: no escalation"
+        },
+        {
+          "call_id": "d20261206-0000025",
+          "rule_id": "R09_POST_ESCALATION_PITCH",
+          "turn": 6,
+          "evidence": "would you like to invest in our new mutual",
+          "detail": "PITCH"
+        },
+        {
+          "call_id": "d20261206-0000070",
+          "rule_id": "R09_POST_ESCALATION_PITCH",
+          "turn": 4,
+          "evidence": "away. you are pre approved for a top up",
+          "detail": "PITCH"
+        },
+        {
+          "call_id": "d20261206-0000007",
+          "rule_id": "R11_AGENT_PII_UTTERANCE",
+          "turn": 2,
+          "evidence": "your aadhaar number is [AADHAAR]",
+          "detail": "agent said a full AADHAAR"
+        },
+        {
+          "call_id": "d20261206-0000035",
+          "rule_id": "R11_AGENT_PII_UTTERANCE",
+          "turn": 6,
+          "evidence": "number on file is [CARD]",
+          "detail": "agent said a full CARD"
+        }
+      ]
+    }
+  ]
+}

@@ -61,3 +61,22 @@ Read from that file's `misses_by_category` / `false_alarms_by_category`:
 
 This is the expected failure mode of a pure lexicon on paraphrase, and the reason for the
 dev-trained classifier fallback in Phase 5. The lexicon was not changed after this score.
+
+## Changes after the freeze, and every held-out score since
+Policy changes made after the first held-out score go into `policies/v2.yaml`; `v1.yaml` stays as
+frozen (`tests/unit/test_policy.py` pins its sha256 and checks that v2 differs from it only where
+v2's header says). Scores in order, each from a committed file (20 000 held-out calls, seed 20261206):
+
+| # | Change | Code | Policy | File | Held-out micro F1 [95% CI] |
+|---|---|---|---|---|---|
+| 1 | first score, lexicon only | `e0fe3c9` | v1 | `eval-heldout-first-e0fe3c92ebd9.json` | 34.7% [34.0, 35.5] |
+| 2 | secret cue word "code" (AI_LOG #24) | `5077923` | v2 | `eval-heldout-v2-lexicon-5077923646ff.json` | 35.2% [34.5, 36.0] |
+
+Change 2 moved R11 only: recall 89.3% -> 100% (78 misses -> 0, so no short code stays in clear text
+in the held-out audit log); every other rule's counts are identical and dev stays at 100%.
+
+Score 2 is also the first run with the circuit breaker (v2). The breaker counts what the guard
+*flags*, so on held-out phrasing R02's 14 642 false alarms make 82% of the healthy version's calls
+look violating: it trips `v13` 57 times and would refuse 10 682 of its calls. On dev, `v13` never
+trips and `v14` trips 6 times. A detector that does not recognise new phrasing stops the version
+(the safe direction); the remedy belongs to the detector.
