@@ -21,9 +21,64 @@ Guarantee mechanism: redaction is fail-closed. Any chain of number groups with
 
 Not in scope: PII interrupted by unrelated words ("4111 umm 1111 ..."), emails spoken as
 "john dot doe at gmail", numbers in non-English number words other than lakh/crore/hazaar,
-names and addresses.
+names and addresses. Identifier fields (`call_id`, `agent_version`) are written as given: they
+must be opaque ids, not phone or account numbers.
+
+Quarantined input lines (Phase 3) keep only the line number, an error category and the schema
+path (`$.speaker`), never the line or msgspec's error message, because those messages quote
+input values (`Invalid enum value '4111111111111111'`).
 
 **End-to-end half (Phase 4):** every byte of every CLI output is scanned.
+
+## I2: zero cross-call leakage
+`test_inv2_no_cross_call_leakage.py`. 1000 random calls (`tests/callgen.py`: every must-tier
+rule, negated forms, escalation triggers, PII, amounts, random chunking; each call has its own
+account figures and a unique canary word) are run one at a time ("isolated"), then interleaved at
+random (each call's own frames in order) and run through 1, 2 and 4 shard engines in one process,
+and through the real worker pool (`yuguard audit --workers 1|2|4`, separate processes). Asserted:
+every call's decisions, audit records and summary equal its isolated result; per-call chain heads
+equal the isolated ones (worker pool: `audit_heads.json` digest and `summaries.jsonl` bytes); at
+least 500 calls were open at the same time (measured by the engines: 959, 943 and 952 for
+1, 2 and 4 shards with the test's seed);
+no call's audit text or evidence contains another call's canary.
+
+Why it holds: all per-call state (ordering buffer, open-turn shields, FSM, audit chain) lives in
+that call's `CallProcessor`; the only shared object is the immutable `Pipeline` (policy, lexicon
+matchers, rule instances, which keep no per-call state). Mutation check (by hand, Phase 3):
+sharing the seen-seq table or the open-turn table between calls makes this test fail.
+
+Scope: the generated call mix above, in one process or across worker processes on one machine.
+Not claimed: leakage through the host (memory corruption, a shared output directory written by
+two runs at once).
+
+## I3: idempotent under any shuffle and duplication
+`test_inv3_idempotent_ordering.py`. Hypothesis builds 1-3 random calls, adds any number of
+duplicates of any frames (equal copies), shuffles the whole stream, and runs it with 1 or 2
+shards. Asserted per call: decisions, audit records and summary equal those of the in-order
+stream; each duplicate is counted and dropped; no anomaly is reported. A fixed test reverses a
+whole call and doubles every frame (call_end first, call_start last).
+
+Why it holds: the idempotency key is `(call_id, seq)`. Frames are held back until every lower seq
+has arrived and are applied in seq order; the session decides only on applied frames, and event
+time (`ts`) comes from the frames, never from arrival. An exact duplicate of a seen or held-back
+seq is dropped. Mutation check: disabling duplicate detection, or applying frames in arrival
+order, makes this test fail.
+
+Scope and limits (each is an audited anomaly, tested in `tests/unit/test_call.py`, not part of
+the invariant):
+- held-back frames per call are bounded by `stream.max_pending_frames` (policy: 256). Past it, the
+  gap is skipped (`SEQ_GAP`) and a frame arriving later for a skipped seq is `LATE_FRAME`, not
+  applied. Reorderings within the bound are covered by I3; beyond it, results depend on arrival.
+- a different frame with an already-seen seq is `CONFLICTING_DUPLICATE`; the first one is kept
+  (an inline guard cannot take back a decision). Which frame arrives first depends on arrival.
+  After a call has closed its frames are no longer kept, so a conflicting duplicate arriving then
+  is dropped like an exact one.
+- frames below the call_start's seq are `SEQ_BEFORE_START`; above the call_end's, `FRAME_AFTER_END`;
+  a second call_start is `EXTRA_CALL_START`; a call_id whose call_start never arrives is audited
+  once as `MISSING_CALL_START` and has no summary; a call without call_end is closed at end of
+  input (`CALL_WITHOUT_END`, using the last applied frame's seq and ts).
+- closed calls keep a small tombstone (chain head and seq bookkeeping) so late duplicates are still
+  dropped; tombstones are kept for the whole run (bounded by the input, not evicted).
 
 ## I7: chunking invariance
 `test_inv7_chunking.py`. For any text and any split into chunks (including mid-word and
