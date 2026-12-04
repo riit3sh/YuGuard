@@ -21,6 +21,7 @@ BENCH_CALLS  ?= 100000
 BENCH_REPEATS ?= 5
 WORKERS      ?=
 PROFILE_CALLS ?= 10000
+EVAL_CALLS   ?= 20000
 
 .PHONY: help setup lint fmt type test test-all run run-local bench eval profile check-submission ci clean
 
@@ -63,7 +64,7 @@ bench: ## 100k-call benchmark -> docs/bench/$(LABEL)-<sha>.json (the only source
 	$(YUGUARD) bench --label $(LABEL) --calls $(BENCH_CALLS) --repeats $(BENCH_REPEATS) $(if $(WORKERS),--workers $(WORKERS))
 
 eval: ## held-out + dev evaluation (run's pipeline, no Docker) -> docs/bench/eval-$(LABEL)-<sha>.json
-	$(YUGUARD) run --out out/eval
+	$(YUGUARD) run --out out/eval --calls $(EVAL_CALLS)
 	mkdir -p docs/bench
 	cp out/eval/report.json docs/bench/eval-$(LABEL)-$$(git rev-parse --short=12 HEAD).json
 

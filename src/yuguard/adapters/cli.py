@@ -24,7 +24,9 @@ from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.simulate import simulate_to
 from yuguard.sim.pack import PACK_NAMES
 
-DEFAULT_RUN_CALLS: Final = 20_000  # held-out calls in `yuguard run` (dev gets a quarter); see docs/PLAN.md
+# Held-out calls in `yuguard run` (dev gets a quarter). Sized so a cold `make run` (image build
+# included) stays under 3 minutes; `make eval` runs 20 000 for the reported scores. docs/PERF.md.
+DEFAULT_RUN_CALLS: Final = 5_000
 DEFAULT_SEED: Final = 20261206
 _MAX_DEFAULT_WORKERS: Final = 8
 
