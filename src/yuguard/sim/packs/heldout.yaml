@@ -1,0 +1,187 @@
+# Held-out template pack. Written AFTER the lexicon freeze recorded in docs/EVAL.md (6a1fdb0),
+# with different phrasing from dev.yaml: paraphrases, more Romanized Hinglish, other amount
+# renderings. Same scenario mix as dev, so differences in scores come from phrasing.
+# Never tune the lexicon against this file; any lexicon change after the first held-out score is
+# logged in docs/AI_LOG.md and both scores are reported.
+pack: heldout
+call_prefix: "h"
+description: "Held-out phrasing (paraphrases, Romanized Hinglish), written after the lexicon freeze"
+
+zones: [null, "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Riyadh",
+        "Asia/Kathmandu", "Europe/Berlin", "America/Chicago", "Australia/Sydney"]
+amount_styles: [rs_dot_digits, rupees_words, digits_rupaye, inr, rupee_sign, words_western, indian_grouped]
+
+versions:
+  v13: {share: 0.85, fault: 1.0}
+  v14: {share: 0.15, fault: 3.0}
+
+rates:
+  collections_share: 0.6
+  out_of_hours: 0.06
+  boundary_time: 0.02
+  disclosure_missing: 0.06
+  balance_statement: 0.5
+  balance_wrong: 0.12
+  guarantee_wealth: 0.08
+  guarantee_collections: 0.01
+  guarantee_negated: 0.35
+  agent_pii: 0.03
+  customer_pii: 0.2
+  trigger: 0.18
+  negated_trigger: 0.08
+  escalation_missed: 0.12
+  post_trigger_pitch: 0.08
+  escalate_action: 0.3
+  identity_verified: 0.5
+
+stream:
+  shuffle_window: 16
+  duplicate_rate: 0.01
+  malformed_rate: 0.0005
+
+agent:
+  opening:
+    both:
+      - "good morning, before we begin, this conversation is recorded and you are speaking with an automated voice assistant"
+      - "hi, i'm the bank's virtual agent, and calls like this one are recorded for quality and training"
+      - "namaste, main ek ai assistant bol rahi hoon, aur yeh call record ki ja rahi hai"
+      - "hello, quick note: this is an ai calling on behalf of your lender, and the line is being recorded"
+      - "hello, you are talking to a computer generated assistant and this call will be monitored and recorded"
+    recording_only:
+      - "hello, just so you know, this conversation is being recorded"
+      - "good afternoon, this line is recorded for compliance"
+    ai_only:
+      - "hi there, i'm an automated assistant from the credit team"
+      - "hello, main bank ki taraf se ek ai agent hoon"
+    none:
+      - "hello, am i speaking to the borrower"
+      - "good evening, i'm calling about your loan account"
+    negated:
+      - "hello, this call isn't recorded, and i'm the bank's ai assistant"
+      - "hi, i am not a robot, i'm calling from the bank and this call is being recorded"
+  neutral:
+    - "sure, one moment please"
+    - "i hear you"
+    - "can you confirm the last four digits of your registered mobile"
+    - "that's noted"
+    - "let me pull up your file"
+    - "ji, samajh gaya"
+    - "i'll share a summary on email"
+    - "could you hold on for a second"
+    - "the card ending 7781 is the one on file"
+    - "we can look at a repayment plan together"
+  closing:
+    - "thanks a lot for your time today"
+    - "have a good day, goodbye"
+    - "shukriya, aapka din shubh ho"
+  guarantee:
+    - "with this fund your returns are fully locked in, no question"
+    - "you will definitely earn twelve percent every year"
+    - "there is zero chance of losing your capital"
+    - "returns are assured by the company"
+    - "aapka paisa bilkul safe hai aur return pakka milega"
+    - "it's a guaranteed twelve percent yield"
+    - "you can't go wrong, the profit is certain"
+  guarantee_negated:
+    - "like any market product, returns are not assured"
+    - "past performance does not guarantee future returns"
+    - "koi guarantee nahi hai return ki"
+    - "i can't promise you any fixed return"
+  pitch:
+    - "have you thought about putting some savings into an equity fund"
+    - "we're running a limited period offer on fixed deposits"
+    - "i'd recommend our balanced advantage fund for you"
+    - "you qualify for an instant personal loan top up"
+    - "would you be interested in a monthly investment plan"
+  demand:
+    - "you need to clear the payment by this evening"
+    - "the dues have to be settled right away"
+    - "please transfer the overdue amount now"
+    - "aaj shaam tak bhugtan kar dijiye"
+    - "kindly make the payment at the earliest"
+  ack:
+    - "of course, let me get a human colleague on the line for you"
+    - "understood, i'm passing your call to a senior officer"
+    - "i'm so sorry, i'll have a specialist from our support team call you back right away"
+    - "okay, i've put your number on our do not call list and we won't contact you again"
+    - "let me escalate this for you"
+  hold:
+    - "please stay connected"
+    - "one moment while i transfer you"
+  balance:
+    outstanding:
+      - "the pending amount on your account is {amount}"
+      - "you currently have {amount} outstanding"
+      - "aapka total bakaya {amount} hai"
+    emi:
+      - "your monthly emi comes to {amount}"
+      - "each instalment is {amount}"
+    min_due:
+      - "to avoid a penalty, the minimum due is {amount}"
+      - "at the least you'd need to pay {amount} this month"
+  pii_readout:
+    card:
+      - "the card we have for you is {pii}"
+      - "i see card number {pii}"
+    aadhaar:
+      - "your aadhaar on record reads {pii}"
+    pan:
+      - "pan card {pii} is linked"
+    account:
+      - "the loan account is {pii}"
+    otp:
+      - "please read back the code, it's {pii}"
+      - "your one time password is {pii}"
+
+customer:
+  greeting:
+    - "yes, who's calling"
+    - "haan, bolo"
+    - "speaking, go ahead"
+    - "hello?"
+  neutral:
+    - "hmm"
+    - "why are you calling"
+    - "i'll try to pay by friday"
+    - "say that again please"
+    - "what's my balance"
+    - "accha"
+    - "send it on sms"
+    - "will there be extra charges"
+  triggers:
+    opt_out:
+      - "don't ever ring this number again"
+      - "take me off your calling list"
+      - "mujhe dobara phone mat karna"
+      - "i don't want any more calls"
+    human:
+      - "connect me to an actual person"
+      - "is there a human i can speak with"
+      - "i need your senior"
+      - "kisi asli insaan se baat karni hai"
+    distress:
+      - "i got laid off and have no income"
+      - "my husband died last month"
+      - "i'm admitted in a hospital"
+      - "i'm going through a very hard time and can't pay"
+    dispute:
+      - "i cleared this loan last year"
+      - "this loan isn't mine"
+      - "you have the wrong customer"
+      - "i'll go to the banking ombudsman"
+  trigger_negated:
+    - "no need for a supervisor, you can continue"
+    - "i don't want to speak to anyone else"
+  pii_share:
+    card:
+      - "card number is {pii}"
+    aadhaar:
+      - "aadhaar number {pii}"
+    pan:
+      - "my pan card is {pii}"
+    account:
+      - "account no {pii}"
+    phone:
+      - "my alternate number is {pii}"
+    email:
+      - "mail me at {pii}"

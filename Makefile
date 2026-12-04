@@ -22,7 +22,7 @@ BENCH_REPEATS ?= 5
 WORKERS      ?=
 PROFILE_CALLS ?= 10000
 
-.PHONY: help setup lint fmt type test test-all run run-local bench profile check-submission ci clean
+.PHONY: help setup lint fmt type test test-all run run-local bench eval profile check-submission ci clean
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -56,11 +56,16 @@ run: ## build the pinned image and run end to end offline (<3 min cold); outputs
 	docker rm $(RUN_NAME) >/dev/null; \
 	echo "make run: total $$(( $$(date +%s) - start )) s (build + run); outputs in ./out"
 
-run-local: ## same pipeline without Docker (dev only)
+run-local: ## same pipeline without Docker (dev convenience)
 	$(YUGUARD) run --out out
 
 bench: ## 100k-call benchmark -> docs/bench/$(LABEL)-<sha>.json (the only source of perf numbers)
 	$(YUGUARD) bench --label $(LABEL) --calls $(BENCH_CALLS) --repeats $(BENCH_REPEATS) $(if $(WORKERS),--workers $(WORKERS))
+
+eval: ## held-out + dev evaluation (run's pipeline, no Docker) -> docs/bench/eval-$(LABEL)-<sha>.json
+	$(YUGUARD) run --out out/eval
+	mkdir -p docs/bench
+	cp out/eval/report.json docs/bench/eval-$(LABEL)-$$(git rev-parse --short=12 HEAD).json
 
 profile: ## cProfile of one shard on 10k calls -> docs/bench/profile-<sha>.txt
 	$(YUGUARD) profile --calls $(PROFILE_CALLS)

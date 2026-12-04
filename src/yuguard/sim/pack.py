@@ -16,7 +16,7 @@ import msgspec
 import yaml
 
 PACKS_DIR: Final = Path(__file__).resolve().parent / "packs"
-PACK_NAMES: Final = ("dev",)  # "heldout" is added after the lexicon freeze (docs/EVAL.md)
+PACK_NAMES: Final = ("dev", "heldout")  # heldout was written after the lexicon freeze (docs/EVAL.md)
 
 _PII_PLACEHOLDER: Final = "{pii}"
 _AMOUNT_PLACEHOLDER: Final = "{amount}"

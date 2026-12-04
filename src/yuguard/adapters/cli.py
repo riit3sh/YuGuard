@@ -158,7 +158,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="end to end: simulate, audit, verify, evaluate, report")
     run.add_argument("--out", default="out", help="output directory (default: out)")
     run.add_argument("--calls", type=int, default=DEFAULT_RUN_CALLS, help="held-out calls (dev: a quarter)")
-    run.add_argument("--packs", default="dev", help="comma-separated template packs")
+    run.add_argument("--packs", default="heldout,dev", help="comma-separated template packs")
     run.add_argument("--seed", type=int, default=DEFAULT_SEED)
     run.add_argument("--workers", type=int, default=_default_workers())
     run.add_argument("--replicates", type=int, default=1000, help="bootstrap replicates for the CIs")
