@@ -10,7 +10,10 @@ Laptop, Windows 11, CPython 3.12.14, 4 physical / 8 logical cores at 2.1 GHz, "B
 plan, other desktop applications open (an IDE and a browser used about 1.6 cores at idle).
 Workers were on CPU only 44% of their wall time in both full runs below (CPU time / wall time,
 summed over workers), so wall-clock figures here are pessimistic and noisy; CPU per call and
-latency percentiles are the more stable comparisons. Input: 100 000 simulated dev calls,
+latency percentiles are the more stable comparisons. Small runs are noisier still: repeated
+audits of the same 1 250-call input sometimes took several times longer, and in those repeats
+the workers' **CPU time** for identical work rose 3-5x as well, so the slowdown is the host
+(clock scaling, shared hyperthreads), not waiting in YuGuard. Input: 100 000 simulated dev calls,
 2 205 080 frames (333 MiB JSONL), seed 20261206, generated once and cached.
 
 ## Full benchmark (`make bench`: 100 000 calls, 8 workers, 5 repeats)
@@ -49,3 +52,10 @@ functions with the previous code on generated words; I2, I3, I8 cover the routin
 Shield feed 37.6 s of 126.9 s cumulative; turn completion 50.3 s (intent tagging 20.3, of which
 tokenizing 11.6; audit chaining 11.1). Under several workers, every worker still decodes the
 call id of every input line (about 1 us per line).
+
+## `make run` sample size
+`make run` simulates and audits 5 000 held-out + 1 250 dev calls; `make eval` runs 20 000 +
+5 000 for the reported scores. The larger sample did not fit the 3-minute cold-run limit on the
+development laptop (image build included), although GitHub's Linux runner ran it easily; the
+measurements are in the message of commit `b7be132`. The full 100k-call figures come only from
+`make bench`.
