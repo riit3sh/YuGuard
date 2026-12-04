@@ -3,7 +3,8 @@
 Shield half (Phase 1): for PII in many spoken and written forms, embedded in random sentences
 and split into random chunks, no streamed emission and no final redacted text contains the PII
 value. End-to-end half (Phase 4): the whole ``yuguard run`` pipeline runs in a subprocess on
-simulated calls, and every output file, stdout and stderr are scanned for the PII it injected.
+simulated held-out and dev calls, and every output file, stdout and stderr are scanned for the
+PII the simulator injected in either pack.
 
 Scope (docs/invariants.md): cards (Luhn), Aadhaar (Verhoeff), Indian mobiles, account numbers
 (9-18 digits), PAN, emails, and OTP-style secrets after a cue word, rendered as digits, grouped
@@ -96,6 +97,7 @@ def test_secret_after_cue_never_survives(data: st.DataObject, cue: str, secret: 
 # ---- end-to-end half (Phase 4) ----------------------------------------------------------------------
 E2E_SEED = 4242
 E2E_CALLS = 300
+E2E_PACKS = {"heldout": E2E_CALLS, "dev": E2E_CALLS // 4}  # `run --packs heldout,dev`: dev gets a quarter
 _SPOKEN = {w: str(i) for i, w in enumerate(DIGIT_WORDS)} | {"oh": "0"}
 _REPEAT = re.compile(r"\b(double|triple)\s+(zero|one|two|three|four|five|six|seven|eight|nine|oh|\d)\b")
 _WORD = re.compile(r"\b(zero|one|two|three|four|five|six|seven|eight|nine|oh)\b")
@@ -130,14 +132,14 @@ def _leaks(text: str, values: list[str]) -> list[str]:
     return found
 
 
-def _injected_pii() -> list[str]:
+def _injected_pii(pack: str, calls: int) -> list[str]:
     from tests.factories import policy  # noqa: PLC0415
     from yuguard.sim.generator import Oracle  # noqa: PLC0415
     from yuguard.sim.pack import load_pack  # noqa: PLC0415
     from yuguard.sim.stream import calls_in_start_order  # noqa: PLC0415
 
     values: set[str] = set()
-    for call in calls_in_start_order(load_pack("dev"), Oracle(policy()), E2E_SEED, E2E_CALLS):
+    for call in calls_in_start_order(load_pack(pack), Oracle(policy()), E2E_SEED, calls):
         values.update(call.pii)
     # Short secrets (OTP/PIN, 4-6 digits) also occur by chance in timestamps and counts, so a
     # file-wide scan cannot tell a leak from a coincidence; the shield half above covers them.
@@ -159,7 +161,17 @@ def _turn_texts(frames_file: Path) -> str:
 def test_end_to_end_no_pii_in_any_output(tmp_path: Path) -> None:
     """Run the whole CLI pipeline in a subprocess; scan every output file, stdout and stderr."""
     out = tmp_path / "out"
-    argv = ["run", "--out", str(out), "--calls", str(E2E_CALLS), "--seed", str(E2E_SEED)]
+    argv = [
+        "run",
+        "--out",
+        str(out),
+        "--calls",
+        str(E2E_CALLS),
+        "--seed",
+        str(E2E_SEED),
+        "--packs",
+        "heldout,dev",
+    ]
     result = subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, "-m", "yuguard", *argv, "--workers", "2", "--replicates", "50"],
         capture_output=True,
@@ -169,15 +181,21 @@ def test_end_to_end_no_pii_in_any_output(tmp_path: Path) -> None:
         timeout=300,
     )
     assert result.returncode == 0, result.stderr
-    values = _injected_pii()
-    frames_file = out / "dev" / "input" / "frames.jsonl"
-    visible = _leaks(_turn_texts(frames_file), values)
-    # Not vacuous: the scanner sees (nearly) every injected value in the input it was given.
+    inputs: set[Path] = set()
+    values: list[str] = []
+    for pack, calls in E2E_PACKS.items():
+        injected = _injected_pii(pack, calls)
+        frames_file = out / pack / "input" / "frames.jsonl"
+        visible = _leaks(_turn_texts(frames_file), injected)
+        # Not vacuous: the scanner sees (nearly) every injected value in the input it was given.
+        assert len(injected) >= 10, pack
+        assert len(visible) >= 0.95 * len(injected), (pack, sorted(set(injected) - set(visible)))
+        inputs.add(frames_file)
+        values += injected
     assert len(values) >= 40
-    assert len(visible) >= 0.95 * len(values), sorted(set(values) - set(visible))
     scanned = 0
     for path in sorted(out.rglob("*")):
-        if path.is_file() and path != frames_file:
+        if path.is_file() and path not in inputs:
             assert _leaks(path.read_text(encoding="utf-8"), values) == [], path.relative_to(out)
             scanned += 1
     assert scanned >= 10
