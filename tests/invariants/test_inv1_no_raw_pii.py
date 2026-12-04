@@ -63,8 +63,9 @@ def test_phone_with_country_code(data: st.DataObject, number: str) -> None:
 def test_pan_never_survives(data: st.DataObject, pan: str) -> None:
     text = data.draw(sentence_around(data.draw(render_pan(pan))))
     for out in _outputs(data.draw(chunkings(text))):
-        compact = re.sub(r"[^a-z0-9]", "", out.lower())
-        assert pan.lower() not in compact, out
+        # Letter O and digit 0 compare equal: a PAN ending in O once leaked as "abcde 12340".
+        compact = re.sub(r"[^a-z0-9]", "", out.lower()).replace("o", "0")
+        assert pan.lower().replace("o", "0") not in compact, out
 
 
 @given(st.data(), emails)

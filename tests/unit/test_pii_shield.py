@@ -22,6 +22,12 @@ from yuguard.core.types import EntityKind
         ("call +91 98765 43210 now", "call [PHONE] now", ["PHONE"]),
         ("PAN is ABCDE1234F", "pan is [PAN]", ["PAN"]),
         ("pan a b c d e 1 2 3 4 f please", "pan [PAN] please", ["PAN"]),
+        # A lone "o" next to digits reads as a spoken zero; in a PAN it can be the letter O.
+        ("my pan is ABCDE1234O", "my pan is [PAN]", ["PAN"]),
+        ("pan ABCDE 1234 O ok", "pan [PAN] ok", ["PAN"]),
+        ("pan A B C D O 1 2 3 4 E", "pan [PAN]", ["PAN"]),
+        ("pan a b c d e one two three four o", "pan [PAN]", ["PAN"]),
+        ("room four o five", "room 405", []),
         ("the OTP is 4 5 6 7 8 9", "the otp is [SECRET]", ["SECRET"]),
         ("OTP is 10.1", "otp is [SECRET]", ["SECRET"]),
         ("mail john.doe@gmail.com thanks", "mail [EMAIL] thanks", ["EMAIL"]),

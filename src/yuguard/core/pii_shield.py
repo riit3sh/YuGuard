@@ -45,7 +45,10 @@ from yuguard.core.normalizer import (
 from yuguard.core.redaction import RawText, RedactedText, _mint
 from yuguard.core.types import EntityKind, EntityTag, Quantity, ShieldConfig, ShieldedTurn
 
-_PAN_RE: Final = re.compile(r"[a-z]{5}[0-9]{4}[a-z]")
+# "O" stands for a lone "o" token: the normalizer reads it as a spoken zero next to digits, but in
+# a PAN it may be the letter O ("ABCDE1234O"), so it may fill a letter or a digit position.
+_PAN_RE: Final = re.compile(r"[a-zO]{5}[0-9O]{4}[a-zO]")
+_LONE_O: Final = "o"
 _EMAIL_RE: Final = re.compile(r"[^@]+@[^@]+")
 _CHAIN_JOINERS: Final = frozenset({Kind.SEP, Kind.COMMA, Kind.DOT})
 
@@ -260,12 +263,14 @@ class _RunRenderer:
             self._finish_chain(chain, currency_before)
 
     def _contains_pan(self, segments: list[NumberGroup | Token]) -> bool:
-        compact = "".join(
-            seg.digits if isinstance(seg, NumberGroup) else seg.text
-            for seg in segments
-            if isinstance(seg, NumberGroup) or seg.text.isalpha()
-        )
-        return _PAN_RE.search(compact) is not None
+        parts: list[str] = []
+        for seg in segments:
+            if isinstance(seg, NumberGroup):
+                lone_o = seg.end - seg.start == 1 and self._tokens[seg.start].text == _LONE_O
+                parts.append("O" if lone_o else seg.digits)
+            elif seg.text.isalpha():
+                parts.append(seg.text)
+        return _PAN_RE.search("".join(parts)) is not None
 
     def _passthrough(self, tok: Token) -> None:
         if tok.text.isalnum() or tok.kind is Kind.CURRENCY:
