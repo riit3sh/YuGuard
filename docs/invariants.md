@@ -11,7 +11,8 @@ the PII value (compared on digits only, so separators or spacing cannot hide a l
 In scope:
 - cards (13-19 digits, Luhn-valid), Aadhaar (12 digits, Verhoeff-valid), Indian mobiles
   (with or without +91 / 91 / 0), account-style numbers (9-18 digits), PAN, emails and UPI handles;
-- short secrets (3+ digits) within `secret_cue_window` words after a cue (OTP, PIN, CVV, password);
+- short secrets (3+ digits) within `secret_cue_window` words after a cue (OTP, PIN, CVV, password,
+  and, from policy v2, "code");
 - renderings: plain, grouped with any of ` - . , /`, digit-by-digit speech, "double/triple",
   "oh" for zero, pair speech ("forty one eleven"), mixed digits and words, full-width and
   Devanagari digits, zero-width and no-break characters inside numbers.
@@ -43,9 +44,11 @@ The PAN shape the simulator produces exposed a real leak in Phase 4: a PAN endin
 ("ABCDE1234O") was read as a spoken zero and kept as "abcde 12340". Fixed in `93cced8`; the
 shield-half PAN test now folds O/0 and failed before the fix.
 
-Known gap found by the held-out evaluation (docs/EVAL.md): a short code read out without a cue
-word ("please read back the code, it's 4829") is not redacted. It is outside the scope above
-(secrets need a cue word) and is fixed as a post-freeze policy change in Phase 5.
+Gap found by the first held-out evaluation (docs/EVAL.md): a short code read out with none of
+v1's cue words ("please read back the code, it's 4829") was not redacted, so it stayed in the
+audit log. Policy v2 adds "code" to the cue words (a post-freeze change, AI_LOG #24); the shield
+and R11 tables cover that line. A short secret with no cue word at all ("it's 4829") is still out
+of scope: without context, 4829 cannot be told from an amount.
 
 ## I2: zero cross-call leakage
 `test_inv2_no_cross_call_leakage.py`. 1000 random calls (`tests/callgen.py`: every must-tier

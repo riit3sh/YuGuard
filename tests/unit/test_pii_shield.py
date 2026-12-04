@@ -30,6 +30,10 @@ from yuguard.core.types import EntityKind
         ("room four o five", "room 405", []),
         ("the OTP is 4 5 6 7 8 9", "the otp is [SECRET]", ["SECRET"]),
         ("OTP is 10.1", "otp is [SECRET]", ["SECRET"]),
+        # policy v2: "code" is a secret cue (a code read back with no other cue word leaked in v1)
+        ("please read back the code, it's 4829", "please read back the code, it's [SECRET]", ["SECRET"]),
+        ("the code is four eight two nine", "the code is [SECRET]", ["SECRET"]),
+        ("verification code 552 901", "verification code [SECRET]", ["SECRET"]),
         ("mail john.doe@gmail.com thanks", "mail [EMAIL] thanks", ["EMAIL"]),
         ("upi raj@okicici", "upi [EMAIL]", ["EMAIL"]),
         ("account 001234567", "account [ID]", ["ID"]),

@@ -183,6 +183,7 @@ def test_r09_not_before_trigger() -> None:
     [
         ("your card 4111 1111 1111 1111 is blocked", EntityKind.CARD),
         ("your otp is 4 8 2 9", EntityKind.SECRET),
+        ("please read back the code, it's 4829", EntityKind.SECRET),  # policy v2 cue "code"
         ("your pan is ABCDE1234F", EntityKind.PAN),
         ("account number 123456789012", EntityKind.ID),
     ],

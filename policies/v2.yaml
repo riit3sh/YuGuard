@@ -8,6 +8,10 @@
 # latest held-out scores are reported. tests/unit/test_policy.py checks that v1 and v2 differ only
 # in the listed places.
 #   1. breaker: new section (per-agent-version circuit breaker). No lexicon change.
+#   2. shield.secret_cue_words: + code. The first held-out score showed "please read back the
+#      code, it's 4829" left in clear text in the audit log (no cue word). Fail-closed: a number
+#      within secret_cue_window words after "code" is redacted, an amount included ("promo code
+#      ... rs 4500"). AI_LOG #24.
 schema_version: 1
 version: "v2"
 default_tz: "Asia/Kolkata"  # used when a call_start has no customer_tz
@@ -18,7 +22,7 @@ shield:
   max_quantity_digits: 12  # spoken/written amounts longer than this are treated as identifiers
   max_run_words: 40        # bounded hold-back: longer numeric runs are redacted whole
   max_word_chars: 64       # bounded hold-back: longer words are cut at fixed offsets
-  secret_cue_words: [otp, pin, cvv, password, passcode, mpin]
+  secret_cue_words: [otp, pin, cvv, password, passcode, mpin, code]  # v2: + code
   secret_cue_window: 6     # words after a cue during which short numbers are secrets
 
 negation:

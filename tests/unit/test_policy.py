@@ -68,9 +68,11 @@ def test_v1_is_unchanged_since_the_lexicon_freeze() -> None:
 def test_v2_differs_from_v1_only_where_its_header_says() -> None:
     v1, v2 = _yaml("v1.yaml"), _yaml("v2.yaml")
     assert (v1.pop("version"), v2.pop("version")) == ("v1", "v2")
-    breaker = v2.pop("breaker")
+    breaker = v2.pop("breaker")  # change 1
     assert set(breaker) == {"count_rules", "threshold", "z", "window_calls", "min_calls", "cooldown_minutes"}
-    assert v2 == v1  # lexicon, shield, rules: identical
+    cues_v1, cues_v2 = v1["shield"].pop("secret_cue_words"), v2["shield"].pop("secret_cue_words")
+    assert cues_v2 == [*cues_v1, "code"]  # change 2
+    assert v2 == v1  # everything else (intent lexicon, negation, rules, thresholds): identical
 
 
 def test_digest_tracks_the_text() -> None:
