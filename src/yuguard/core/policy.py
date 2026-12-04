@@ -1,0 +1,183 @@
+"""Versioned policy: typed structure, parsing and validation (pure; the adapter reads the file).
+
+``parse_policy`` checks structure (unknown keys and wrong types are errors) and cross-field
+consistency (time zone exists, thresholds are positive, intents referenced by the escalation
+config exist, rule ids are unique). Rule-specific parameters are validated when the rule set is
+built (``yuguard.core.rules.registry.build_rules``), because each rule owns its parameter type.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from typing import Any, Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import msgspec
+import yaml
+
+from yuguard.core.lexicon import phrase_tokens
+from yuguard.core.types import CallType, Decision, Severity, ShieldConfig
+
+SpeakerScope = Literal["agent", "customer", "any"]
+
+
+class PolicyError(ValueError):
+    """The policy document is invalid. The message names the offending field."""
+
+
+class NegationConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    before: frozenset[str]
+    after: frozenset[str]
+    window_before: int
+    window_after: int
+
+
+class CooccurSpec(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    anchors: frozenset[str]
+    targets: frozenset[str]
+    window: int
+
+
+class IntentSpec(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    speaker: SpeakerScope
+    negatable: bool
+    phrases: tuple[str, ...] = ()
+    cooccur: tuple[CooccurSpec, ...] = ()
+
+
+class EscalationConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    trigger_intents: tuple[str, ...]
+    ack_intents: tuple[str, ...]
+
+
+class AuditConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    evidence_context_words: int
+
+
+class RuleSpec(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    id: str
+    tier: Literal["must", "should"]
+    severity: Severity
+    decision: Decision
+    applies_to: frozenset[CallType]
+    source: str
+    params: dict[str, Any] = msgspec.field(default_factory=dict)
+    enabled: bool = True
+
+
+class Policy(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    schema_version: Literal[1]
+    version: str
+    default_tz: str
+    shield: ShieldConfig
+    negation: NegationConfig
+    intents: dict[str, IntentSpec]
+    escalation: EscalationConfig
+    audit: AuditConfig
+    rules: tuple[RuleSpec, ...]
+    digest: str = ""  # sha256 of the source text, filled in by parse_policy
+
+
+def parse_policy(text: str) -> Policy:
+    """Parse and validate a policy document. Raises PolicyError with a readable message."""
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        msg = f"policy is not valid YAML: {exc}"
+        raise PolicyError(msg) from exc
+    if not isinstance(data, dict):
+        msg = "policy must be a mapping at the top level"
+        raise PolicyError(msg)
+    try:
+        policy = msgspec.convert(data, Policy)
+    except msgspec.ValidationError as exc:
+        msg = f"policy structure: {exc}"
+        raise PolicyError(msg) from exc
+    _validate(policy)
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return msgspec.structs.replace(policy, digest=digest)
+
+
+def _validate(policy: Policy) -> None:
+    problems = [
+        *_check_tz(policy.default_tz),
+        *_check_shield(policy.shield),
+        *_check_negation(policy.negation),
+        *_check_intents(policy.intents),
+        *_check_escalation(policy),
+        *_check_rules(policy.rules),
+    ]
+    if policy.audit.evidence_context_words < 0:
+        problems.append("audit.evidence_context_words: must be >= 0")
+    if problems:
+        raise PolicyError("; ".join(problems))
+
+
+def _check_tz(name: str) -> list[str]:
+    try:
+        ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        return [f"default_tz: unknown time zone {name!r}"]
+    return []
+
+
+def _check_shield(sh: ShieldConfig) -> list[str]:
+    problems = [
+        f"shield.{name}: must be >= 1"
+        for name in (
+            "min_id_digits",
+            "min_secret_digits",
+            "max_quantity_digits",
+            "max_run_words",
+            "max_word_chars",
+        )
+        if getattr(sh, name) < 1
+    ]
+    if sh.min_secret_digits > sh.min_id_digits:
+        problems.append("shield.min_secret_digits: must not exceed min_id_digits")
+    if sh.secret_cue_window < 0:
+        problems.append("shield.secret_cue_window: must be >= 0")
+    return problems
+
+
+def _single_words(where: str, words: frozenset[str]) -> list[str]:
+    return [f"{where}: {w!r} must be a single word" for w in sorted(words) if len(phrase_tokens(w)) != 1]
+
+
+def _check_negation(neg: NegationConfig) -> list[str]:
+    problems = _single_words("negation", neg.before | neg.after)
+    if neg.window_before < 0 or neg.window_after < 0:
+        problems.append("negation: windows must be >= 0")
+    return problems
+
+
+def _check_intents(intents: dict[str, IntentSpec]) -> list[str]:
+    problems: list[str] = []
+    for name, spec in sorted(intents.items()):
+        where = f"intents.{name}"
+        if not spec.phrases and not spec.cooccur:
+            problems.append(f"{where}: needs phrases or cooccur")
+        problems += [f"{where}: phrase {p!r} has no words" for p in spec.phrases if not phrase_tokens(p)]
+        if len({phrase_tokens(p) for p in spec.phrases}) != len(spec.phrases):
+            problems.append(f"{where}: duplicate phrases (after tokenization)")
+        for co in spec.cooccur:
+            if co.window < 1:
+                problems.append(f"{where}: cooccur window must be >= 1")
+            problems += _single_words(f"{where}.cooccur", co.anchors | co.targets)
+    return problems
+
+
+def _check_escalation(policy: Policy) -> list[str]:
+    names = (*policy.escalation.trigger_intents, *policy.escalation.ack_intents)
+    return [f"escalation: unknown intent {n!r}" for n in names if n not in policy.intents]
+
+
+def _check_rules(rules: tuple[RuleSpec, ...]) -> list[str]:
+    ids = [r.id for r in rules]
+    problems = [f"rules: duplicate id {dup!r}" for dup in sorted({i for i in ids if ids.count(i) > 1})]
+    for rule in rules:
+        if not rule.applies_to:
+            problems.append(f"rules.{rule.id}: applies_to is empty")
+        if not rule.source.strip():
+            problems.append(f"rules.{rule.id}: source is empty")
+    return problems

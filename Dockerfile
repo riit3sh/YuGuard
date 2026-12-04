@@ -23,6 +23,7 @@ COPY --from=builder /opt/venv /opt/venv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY src ./src
+COPY policies ./policies
 RUN mkdir -p /app/out && chown yuguard:yuguard /app/out
 ARG GIT_SHA=unknown
 ENV PATH=/opt/venv/bin:$PATH \
