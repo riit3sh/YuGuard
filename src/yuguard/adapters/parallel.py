@@ -11,13 +11,20 @@ The per-shard audit files differ in layout by design; their per-call chains do n
 Lines that cannot be routed (bad JSON, no call_id) are quarantined by shard 0 only, so each is
 reported exactly once. Workers use the "spawn" start method everywhere, so Linux CI and Windows
 behave the same.
+
+With ``measure=True`` a shard also times itself (benchmarks only): the wall time of every
+``engine.process`` call, separately for frames that end an agent turn (when the guard decides),
+plus time spent routing, decoding, in the engine and writing, CPU time and peak memory.
 """
 
 from __future__ import annotations
 
 import multiprocessing
 import shutil
-from collections.abc import Callable
+import time
+from array import array
+from collections import Counter
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Final
@@ -27,16 +34,39 @@ import msgspec
 from yuguard.adapters.audit_log import AUDIT_DIR, AuditWriter, HeadsManifest, write_heads
 from yuguard.adapters.jsonl_io import Quarantined, decode_frame, read_lines, route
 from yuguard.adapters.policy_files import load_policy
-from yuguard.core.audit import enc_hook
+from yuguard.adapters.sysinfo import peak_rss_bytes
+from yuguard.core.audit import AuditKind, enc_hook
 from yuguard.core.call import Outputs
 from yuguard.core.engine import ShardEngine, shard_of
 from yuguard.core.session import Pipeline
+from yuguard.core.types import Frame, Speaker, Utterance
 
 SUMMARIES_FILE: Final = "summaries.jsonl"
 QUARANTINE_FILE: Final = "quarantine.jsonl"
 _PARTS_DIR: Final = ".parts"
 _DRAIN_EVERY: Final = 2048  # frames between sink drains (bounds memory per worker)
 _ENCODER: Final = msgspec.json.Encoder(enc_hook=enc_hook)
+
+
+class Tally(msgspec.Struct, frozen=True, kw_only=True):
+    """What the guard did, counted (deterministic for a given input, whatever the shard count)."""
+
+    decisions: dict[str, int]  # decision -> call_starts and completed turns that got it
+    violations: dict[str, int]  # rule id -> violations
+    anomalies: dict[str, int]  # anomaly name -> audited occurrences
+
+
+class ShardTiming(msgspec.Struct, frozen=True, kw_only=True):
+    """Benchmark measurements of one shard (``measure=True``). Latencies are int64 ns, as bytes."""
+
+    wall_s: float
+    cpu_s: float
+    peak_rss_bytes: int | None
+    read_s: float  # partial decode and shard choice of every line, full decode of own lines
+    engine_s: float  # engine.process, own frames
+    write_s: float  # audit + summary encoding and writing
+    frame_ns: bytes  # one per engine.process call
+    agent_turn_ns: bytes  # the calls whose frame ended an agent turn
 
 
 class ShardResult(msgspec.Struct, frozen=True, kw_only=True):
@@ -50,10 +80,13 @@ class ShardResult(msgspec.Struct, frozen=True, kw_only=True):
     audit_records: int
     max_open_calls: int
     heads: dict[str, tuple[int, str]]
+    tally: Tally
+    timing: ShardTiming | None = None
 
 
 class RunResult(msgspec.Struct, frozen=True, kw_only=True):
-    workers: int
+    """Totals of one audit run. Independent of the worker count (I8), so it holds no run settings."""
+
     frames: int
     duplicates: int
     quarantined: int
@@ -61,45 +94,164 @@ class RunResult(msgspec.Struct, frozen=True, kw_only=True):
     orphan_calls: int
     audit_records: int
     heads_digest: str
+    tally: Tally
 
 
-def run_shard(input_path: str, out_dir: str, shard: int, shards: int, policy_path: str | None) -> ShardResult:
+class _Counts:
+    __slots__ = ("anomalies", "decisions", "violations")
+
+    def __init__(self) -> None:
+        self.decisions: Counter[str] = Counter()
+        self.violations: Counter[str] = Counter()
+        self.anomalies: Counter[str] = Counter()
+
+    def add(self, sink: Outputs) -> None:
+        self.decisions.update(d.decision.value for d in sink.decisions)
+        self.anomalies.update(r.detail.split(" ", 1)[0] for r in sink.audit if r.kind is AuditKind.ANOMALY)
+        self.violations.update(v.rule_id for s in sink.summaries for v in s.violations)
+
+    def tally(self) -> Tally:
+        return Tally(
+            decisions=dict(sorted(self.decisions.items())),
+            violations=dict(sorted(self.violations.items())),
+            anomalies=dict(sorted(self.anomalies.items())),
+        )
+
+
+def merge_tallies(tallies: list[Tally]) -> Tally:
+    def total(parts: list[Mapping[str, int]]) -> dict[str, int]:
+        acc: Counter[str] = Counter()
+        for part in parts:
+            acc.update(part)
+        return dict(sorted(acc.items()))
+
+    return Tally(
+        decisions=total([t.decisions for t in tallies]),
+        violations=total([t.violations for t in tallies]),
+        anomalies=total([t.anomalies for t in tallies]),
+    )
+
+
+class _Meter:
+    """Benchmark timers for one shard (only built with ``measure=True``)."""
+
+    __slots__ = ("agent_ns", "engine_ns", "frame_ns", "read_ns", "write_ns")
+
+    def __init__(self) -> None:
+        self.read_ns = 0
+        self.engine_ns = 0
+        self.write_ns = 0
+        self.frame_ns: array[int] = array("q")
+        self.agent_ns: array[int] = array("q")
+
+    def process(self, engine: ShardEngine, frame: Frame) -> None:
+        t0 = time.perf_counter_ns()
+        engine.process(frame)
+        took = time.perf_counter_ns() - t0
+        self.engine_ns += took
+        self.frame_ns.append(took)
+        if isinstance(frame, Utterance) and frame.eot and frame.speaker is Speaker.AGENT:
+            self.agent_ns.append(took)
+
+    def timing(self, wall0: float, cpu0: float) -> ShardTiming:
+        return ShardTiming(
+            wall_s=time.perf_counter() - wall0,
+            cpu_s=time.process_time() - cpu0,
+            peak_rss_bytes=peak_rss_bytes(),
+            read_s=self.read_ns / 1e9,
+            engine_s=self.engine_ns / 1e9,
+            write_s=self.write_ns / 1e9,
+            frame_ns=self.frame_ns.tobytes(),
+            agent_turn_ns=self.agent_ns.tobytes(),
+        )
+
+
+class _Lines:
+    __slots__ = ("count",)
+
+    def __init__(self) -> None:
+        self.count = 0  # lines this shard took (its own, plus unroutable ones on shard 0)
+
+
+def _own_frames(
+    path: Path,
+    shard: int,
+    shards: int,
+    *,
+    quarantined: list[Quarantined],
+    lines: _Lines,
+    meter: _Meter | None,
+) -> Iterator[Frame]:
+    """This shard's frames, in input order. Bad lines go to ``quarantined``."""
+    clock = time.perf_counter_ns
+    for line_no, line in read_lines(path):
+        t0 = clock()
+        owner = route(line, line_no)
+        if isinstance(owner, Quarantined):
+            if shard == 0:
+                lines.count += 1
+                quarantined.append(owner)
+            continue
+        if shard_of(owner, shards) != shard:
+            if meter is not None:
+                meter.read_ns += clock() - t0
+            continue
+        lines.count += 1
+        frame = decode_frame(line, line_no)
+        if meter is not None:
+            meter.read_ns += clock() - t0
+        if isinstance(frame, Quarantined):
+            quarantined.append(frame)
+            continue
+        yield frame
+
+
+def run_shard(
+    input_path: str,
+    out_dir: str,
+    shard: int,
+    shards: int,
+    policy_path: str | None,
+    *,
+    measure: bool = False,
+) -> ShardResult:
     """Process one shard end to end. Top-level so "spawn" workers can import it."""
+    wall0, cpu0 = time.perf_counter(), time.process_time()
     out = Path(out_dir)
-    pipe = Pipeline(load_policy(Path(policy_path) if policy_path else None))
-    engine = ShardEngine(pipe)
+    engine = ShardEngine(Pipeline(load_policy(Path(policy_path) if policy_path else None)))
     parts = out / _PARTS_DIR
     parts.mkdir(parents=True, exist_ok=True)
     quarantined: list[Quarantined] = []
-    lines = 0
+    counts = _Counts()
+    lines = _Lines()
+    meter = _Meter() if measure else None
     audit_path = out / AUDIT_DIR / f"shard-{shard:02d}-of-{shards:02d}.jsonl"
     with AuditWriter(audit_path) as audit, (parts / f"summaries-{shard:02d}.jsonl").open("wb") as summaries:
 
         def drain(sink: Outputs) -> None:
+            t0 = time.perf_counter_ns()
+            counts.add(sink)
             for record in sink.audit:
                 audit.write(record)
             for summary in sink.summaries:
                 summaries.write(_ENCODER.encode(summary) + b"\n")
             sink.clear()
+            if meter is not None:
+                meter.write_ns += time.perf_counter_ns() - t0
 
-        for line_no, line in read_lines(Path(input_path)):
-            owner = route(line, line_no)
-            if isinstance(owner, Quarantined):
-                if shard == 0:
-                    lines += 1
-                    quarantined.append(owner)
-                continue
-            if shard_of(owner, shards) != shard:
-                continue
-            lines += 1
-            frame = decode_frame(line, line_no)
-            if isinstance(frame, Quarantined):
-                quarantined.append(frame)
-                continue
-            engine.process(frame)
-            if lines % _DRAIN_EVERY == 0:
+        for n, frame in enumerate(
+            _own_frames(Path(input_path), shard, shards, quarantined=quarantined, lines=lines, meter=meter), 1
+        ):
+            if meter is None:
+                engine.process(frame)
+            else:
+                meter.process(engine, frame)
+            if n % _DRAIN_EVERY == 0:
                 drain(engine.out)
+        t_end = time.perf_counter_ns()
         engine.finish()
+        if meter is not None:
+            meter.engine_ns += time.perf_counter_ns() - t_end
         drain(engine.out)
         written = audit.written
     (parts / f"quarantine-{shard:02d}.jsonl").write_bytes(
@@ -108,7 +260,7 @@ def run_shard(input_path: str, out_dir: str, shard: int, shards: int, policy_pat
     heads = engine.heads()
     return ShardResult(
         shard=shard,
-        lines=lines,
+        lines=lines.count,
         frames=engine.counters.frames,
         duplicates=engine.counters.duplicates,
         quarantined=len(quarantined),
@@ -117,6 +269,8 @@ def run_shard(input_path: str, out_dir: str, shard: int, shards: int, policy_pat
         audit_records=written,
         max_open_calls=engine.max_open,
         heads=heads,
+        tally=counts.tally(),
+        timing=meter.timing(wall0, cpu0) if meter is not None else None,
     )
 
 
@@ -152,6 +306,19 @@ def _by_line(line: bytes) -> tuple[int, str]:
 
 def audit_run(input_path: Path, out_dir: Path, workers: int, policy_path: Path | None = None) -> RunResult:
     """Audit a JSONL file with ``workers`` shards. Clears this run's previous outputs in ``out_dir``."""
+    result, _ = audit_run_detailed(input_path, out_dir, workers, policy_path)
+    return result
+
+
+def audit_run_detailed(
+    input_path: Path,
+    out_dir: Path,
+    workers: int,
+    policy_path: Path | None = None,
+    *,
+    measure: bool = False,
+) -> tuple[RunResult, list[ShardResult]]:
+    """``audit_run`` that also returns every shard's result (and timings with ``measure``)."""
     if workers < 1:
         msg = "workers must be >= 1"
         raise ValueError(msg)
@@ -163,11 +330,12 @@ def audit_run(input_path: Path, out_dir: Path, workers: int, policy_path: Path |
         for k in range(workers)
     ]
     if workers == 1:
-        results = [run_shard(*args[0])]
+        results = [run_shard(*args[0], measure=measure)]
     else:
         ctx = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
-            results = list(pool.map(run_shard, *zip(*args, strict=True)))
+            futures = [pool.submit(run_shard, *a, measure=measure) for a in args]
+            results = [f.result() for f in futures]
 
     parts = out_dir / _PARTS_DIR
     _merge_sorted(sorted(parts.glob("summaries-*.jsonl")), out_dir / SUMMARIES_FILE, _by_call)
@@ -177,8 +345,7 @@ def audit_run(input_path: Path, out_dir: Path, workers: int, policy_path: Path |
     for r in results:
         heads.update(r.heads)
     manifest: HeadsManifest = write_heads(out_dir, heads)
-    return RunResult(
-        workers=workers,
+    run = RunResult(
         frames=sum(r.frames for r in results),
         duplicates=sum(r.duplicates for r in results),
         quarantined=sum(r.quarantined for r in results),
@@ -186,4 +353,6 @@ def audit_run(input_path: Path, out_dir: Path, workers: int, policy_path: Path |
         orphan_calls=sum(r.orphan_calls for r in results),
         audit_records=sum(r.audit_records for r in results),
         heads_digest=manifest.digest,
+        tally=merge_tallies([r.tally for r in results]),
     )
+    return run, results

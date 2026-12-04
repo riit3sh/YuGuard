@@ -51,3 +51,18 @@ def test_build_manifest_fields() -> None:
     assert manifest.cpu_count >= 1
     assert manifest.python.startswith("3.12")
     assert len(manifest.lock_sha256) == 64
+
+
+def test_git_dirty_without_a_checkout(tmp_path: Path) -> None:
+    assert m._git_dirty(None) is None
+    assert m._git_dirty(tmp_path) is None
+
+
+def test_git_dirty_when_git_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    assert m._git_dirty(tmp_path) is None
+
+
+def test_git_dirty_in_this_checkout() -> None:
+    assert m._git_dirty(m.find_project_root()) in (True, False)

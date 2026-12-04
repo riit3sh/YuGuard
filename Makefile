@@ -13,8 +13,16 @@ IMAGE     ?= yuguard:local
 RUN_NAME  ?= yuguard-run
 GIT_SHA   := $(shell git describe --always --dirty --abbrev=40 2>/dev/null || echo unknown)
 PYTEST    := $(UV) run --frozen pytest
+YUGUARD   := PYTHONPATH=src $(UV) run --frozen python -m yuguard
 
-.PHONY: help setup lint fmt type test test-all run run-local check-submission ci clean
+# Benchmark knobs (make bench LABEL=baseline); results land in docs/bench/<label>-<sha>.json.
+LABEL        ?= dev
+BENCH_CALLS  ?= 100000
+BENCH_REPEATS ?= 5
+WORKERS      ?=
+PROFILE_CALLS ?= 10000
+
+.PHONY: help setup lint fmt type test test-all run run-local bench profile check-submission ci clean
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -49,7 +57,13 @@ run: ## build the pinned image and run end to end offline (<3 min cold); outputs
 	echo "make run: total $$(( $$(date +%s) - start )) s (build + run); outputs in ./out"
 
 run-local: ## same pipeline without Docker (dev only)
-	$(UV) run --frozen python -m yuguard run --out out
+	$(YUGUARD) run --out out
+
+bench: ## 100k-call benchmark -> docs/bench/$(LABEL)-<sha>.json (the only source of perf numbers)
+	$(YUGUARD) bench --label $(LABEL) --calls $(BENCH_CALLS) --repeats $(BENCH_REPEATS) $(if $(WORKERS),--workers $(WORKERS))
+
+profile: ## cProfile of one shard on 10k calls -> docs/bench/profile-<sha>.txt
+	$(YUGUARD) profile --calls $(PROFILE_CALLS)
 
 check-submission: ## SUBMISSION.md <= 800 words with header + 8 sections
 	$(UV) run --frozen python scripts/check_submission.py SUBMISSION.md

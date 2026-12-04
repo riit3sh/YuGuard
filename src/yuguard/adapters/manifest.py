@@ -24,6 +24,7 @@ _REPO_MARKERS = ("uv.lock", "pyproject.toml")
 class Manifest(msgspec.Struct, frozen=True, kw_only=True):
     yuguard_version: str
     git_sha: str
+    git_dirty: bool | None  # uncommitted changes to tracked files; None outside a git checkout
     lock_sha256: str
     python: str
     implementation: str
@@ -68,11 +69,29 @@ def _git_sha(root: Path | None) -> str:
     return result.stdout.strip() or "unknown"
 
 
+def _git_dirty(root: Path | None) -> bool | None:
+    if root is None or not (root / ".git").exists():
+        return None
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],  # noqa: S607 - git from PATH
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return bool(result.stdout.strip())
+
+
 def build_manifest() -> Manifest:
     root = find_project_root()
     return Manifest(
         yuguard_version=__version__,
         git_sha=_git_sha(root),
+        git_dirty=_git_dirty(root),
         lock_sha256=_lock_sha256(root),
         python=platform.python_version(),
         implementation=sys.implementation.name,
