@@ -182,8 +182,13 @@ def _own_frames(
     lines: _Lines,
     meter: _Meter | None,
 ) -> Iterator[Frame]:
-    """This shard's frames, in input order. Bad lines go to ``quarantined``."""
+    """This shard's frames, in input order. Bad lines go to ``quarantined``.
+
+    Every worker routes every line, so the shard of each call id is computed once per worker and
+    then looked up (profile, Phase 4: blake2b per line was a top cost with several workers).
+    """
     clock = time.perf_counter_ns
+    shard_by_call: dict[str, int] = {}
     for line_no, line in read_lines(path):
         t0 = clock()
         owner = route(line, line_no)
@@ -192,7 +197,10 @@ def _own_frames(
                 lines.count += 1
                 quarantined.append(owner)
             continue
-        if shard_of(owner, shards) != shard:
+        owner_shard = shard_by_call.get(owner)
+        if owner_shard is None:
+            owner_shard = shard_by_call[owner] = shard_of(owner, shards)
+        if owner_shard != shard:
             if meter is not None:
                 meter.read_ns += clock() - t0
             continue
