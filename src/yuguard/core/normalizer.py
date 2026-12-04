@@ -39,6 +39,14 @@ def _ascii_digit(ch: str) -> str:
 
 def normalize_word(raw_word: str) -> str:
     """Canonical form of one word. Pure function of the word alone."""
+    if raw_word.isascii():
+        # Fast path (most words): ASCII has no zero-width characters, NFKC leaves it unchanged,
+        # casefold() equals lower() on it, and every digit is already ASCII.
+        return "".join(raw_word.lower().split())
+    return _normalize_general(raw_word)
+
+
+def _normalize_general(raw_word: str) -> str:
     text = raw_word.translate(_ZERO_WIDTH)
     text = unicodedata.normalize("NFKC", text).casefold()
     if not text.isascii():
@@ -161,6 +169,18 @@ class Token:
     kind: Kind
     text: str
     word: int  # index of the word this token came from (within its run)
+
+
+# Subtokens that ``classify_subtoken`` maps to a NUMERIC_KINDS kind, apart from digit runs.
+# Derived from the tables above, so it cannot drift from them.
+_NUMERIC_SUBTOKENS: Final = frozenset(
+    {w for w, k in _WORD_KINDS.items() if k in NUMERIC_KINDS} | {",", "."} | _SEP_CHARS
+)
+
+
+def is_numeric_subtoken(sub: str) -> bool:
+    """``classify_subtoken(sub) in NUMERIC_KINDS``, without building and hashing the enum."""
+    return sub in _NUMERIC_SUBTOKENS or sub.isdigit()
 
 
 def classify_subtoken(sub: str) -> Kind:  # noqa: PLR0911 - one return per token class

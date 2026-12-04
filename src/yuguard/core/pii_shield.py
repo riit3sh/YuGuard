@@ -32,11 +32,10 @@ from typing import Final
 
 from yuguard.core.checksums import luhn_ok, verhoeff_ok
 from yuguard.core.normalizer import (
-    NUMERIC_KINDS,
     Kind,
     NumberGroup,
     Token,
-    classify_subtoken,
+    is_numeric_subtoken,
     lex,
     normalize_word,
     parse_numbers,
@@ -173,7 +172,7 @@ class TurnShield:
             return
         subs = subtokens(norm)
         cue_active = self._cue_remaining > 0
-        if any(s in self._cfg.secret_cue_words for s in subs):
+        if not self._cfg.secret_cue_words.isdisjoint(subs):
             self._cue_remaining = self._cfg.secret_cue_window
         elif self._cue_remaining > 0:
             self._cue_remaining -= 1
@@ -206,26 +205,34 @@ class TurnShield:
 
 
 def _is_run_word(raw_word: str, norm: str, subs: list[str]) -> bool:
-    """Can this word be part of a number or identifier? Depends on the word alone."""
+    """Can this word be part of a number or identifier? Depends on the word alone.
+
+    True if the word mixes letters and digits, or every subtoken is numeric (digits, number
+    words, separators) or a single letter, or it is a short all-caps word (a possible PAN block
+    like "ABCDE"). One pass over the subtokens: this runs once per word (profile, Phase 4).
+    """
     if not subs:
         return False
-    has_alpha = any(s.isalpha() for s in subs)
-    has_digit = any(s.isdigit() for s in subs)
-    if has_alpha and has_digit:
-        return True
-    if has_alpha and not has_digit and 2 <= len(norm) <= 5 and norm.isalpha():
-        shown = unicodedata.normalize("NFKC", raw_word)
-        letters = [c for c in shown if c.isalpha()]
-        if letters and all(c.isupper() for c in letters):
-            return True  # all-caps short word: possible PAN block like "ABCDE"
+    has_alpha = has_digit = False
+    all_run = True
     for s in subs:
-        kind = classify_subtoken(s)
-        if kind in NUMERIC_KINDS:
-            continue
-        if kind is Kind.LETTERS and len(s) == 1:
-            continue
-        return False
-    return True
+        alpha = s.isalpha()
+        if alpha:
+            has_alpha = True
+        elif s.isdigit():
+            has_digit = True
+        if all_run and not (is_numeric_subtoken(s) or (alpha and len(s) == 1)):
+            all_run = False
+    if all_run or (has_alpha and has_digit):
+        return True
+    return has_alpha and 2 <= len(norm) <= 5 and norm.isalpha() and _all_caps(raw_word)
+
+
+def _all_caps(raw_word: str) -> bool:
+    if raw_word.isascii():
+        return raw_word.isupper()  # ASCII is unchanged by NFKC and its cased characters are its letters
+    letters = [c for c in unicodedata.normalize("NFKC", raw_word) if c.isalpha()]
+    return bool(letters) and all(c.isupper() for c in letters)
 
 
 class _RunRenderer:
