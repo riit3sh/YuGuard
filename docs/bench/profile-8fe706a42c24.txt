@@ -1,0 +1,103 @@
+# yuguard profile: 10000 dev calls (seed 20261206), 220140 frames, one shard
+# git 8fe706a42c24549a38a1c296908c5c932df5c3c7 dirty=False
+# python 3.12.14 on Windows-11-10.0.26300-SP0
+# wall 148.63 s under cProfile (profiling overhead included); input lines 220245
+
+## top 40 by tottime
+         57326252 function calls (57323023 primitive calls) in 147.143 seconds
+
+   Ordered by: internal time
+   List reduced from 462 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   617950   11.114    0.000   26.461    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:208(_is_run_word)
+    89113    6.709    0.000   11.617    0.000 G:\Yubi\src\yuguard\core\lexicon.py:40(of)
+   618240    6.298    0.000   56.666    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:170(_word_piece)
+  2103711    4.309    0.000    8.494    0.000 {built-in method builtins.any}
+   618240    3.707    0.000    8.733    0.000 G:\Yubi\src\yuguard\core\normalizer.py:40(normalize_word)
+   192385    3.638    0.000   59.716    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:123(feed)
+   192385    3.410    0.000  117.743    0.001 G:\Yubi\src\yuguard\core\session.py:156(_utterance)
+    89113    3.374    0.000   52.351    0.001 G:\Yubi\src\yuguard\core\session.py:214(_complete_turn)
+   683245    3.183    0.000    3.183    0.000 {method 'findall' of 're.Pattern' objects}
+   618240    3.067    0.000   60.028    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:165(_word)
+  2572087    2.969    0.000    3.761    0.000 {method 'get' of 'dict' objects}
+   440385    2.769    0.000    3.704    0.000 {method 'decode' of 'msgspec.json.Decoder' objects}
+    93117    2.622    0.000    5.189    0.000 G:\Yubi\src\yuguard\core\lexicon.py:94(find)
+   690545    2.570    0.000    4.063    0.000 G:\Yubi\src\yuguard\core\normalizer.py:166(classify_subtoken)
+   618240    2.375    0.000    2.375    0.000 {method 'translate' of 'str' objects}
+  3584643    2.351    0.000    2.351    0.000 {method 'append' of 'list' objects}
+   207006    2.279    0.000  125.140    0.001 G:\Yubi\src\yuguard\core\call.py:184(_drain)
+  1745422    2.219    0.000    3.320    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\enum.py:1266(__hash__)
+4055927/4053319    2.185    0.000    2.188    0.000 {built-in method builtins.len}
+   220141    2.170    0.000   11.894    0.000 G:\Yubi\src\yuguard\adapters\parallel.py:176(_own_frames)
+  3115881    2.161    0.000    2.161    0.000 {method 'isalpha' of 'str' objects}
+  1239909    2.007    0.000    2.538    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:212(<genexpr>)
+   220140    1.923    0.000    3.025    0.000 G:\Yubi\src\yuguard\core\engine.py:22(shard_of)
+   114647    1.847    0.000    2.379    0.000 {built-in method msgspec._core.to_builtins}
+   124648    1.781    0.000    1.781    0.000 {built-in method _hashlib.openssl_sha256}
+    89113    1.725    0.000   19.183    0.000 G:\Yubi\src\yuguard\core\intents.py:59(tag)
+   114647    1.677    0.000   10.406    0.000 G:\Yubi\src\yuguard\core\audit.py:98(append)
+   114647    1.610    0.000    5.401    0.000 G:\Yubi\src\yuguard\core\audit.py:66(body_hash)
+   608509    1.559    0.000    2.325    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:89(_append)
+  1585979    1.525    0.000    1.527    0.000 {built-in method builtins.isinstance}
+  1234589    1.518    0.000    1.735    0.000 {method 'join' of 'str' objects}
+    91710    1.450    0.000    3.637    0.000 G:\Yubi\src\yuguard\core\session.py:220(<genexpr>)
+   220003    1.328    0.000  129.914    0.001 G:\Yubi\src\yuguard\core\call.py:102(accept)
+   220140    1.310    0.000  132.480    0.001 G:\Yubi\src\yuguard\core\engine.py:44(process)
+        1    1.260    1.260  148.621  148.621 G:\Yubi\src\yuguard\adapters\parallel.py:209(run_shard)
+   373208    1.170    0.000    1.847    0.000 G:\Yubi\src\yuguard\core\redaction.py:58(__new__)
+   370611    1.156    0.000    2.988    0.000 G:\Yubi\src\yuguard\core\redaction.py:80(_mint)
+   220246    1.136    0.000    1.401    0.000 G:\Yubi\src\yuguard\adapters\jsonl_io.py:79(read_lines)
+  1282194    1.113    0.000    1.113    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:176(<genexpr>)
+  1745422    1.100    0.000    1.100    0.000 {built-in method builtins.hash}
+
+
+## top 40 by cumulative
+         57326252 function calls (57323023 primitive calls) in 147.143 seconds
+
+   Ordered by: cumulative time
+   List reduced from 462 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.260    1.260  148.621  148.621 G:\Yubi\src\yuguard\adapters\parallel.py:209(run_shard)
+   220140    1.310    0.000  132.480    0.001 G:\Yubi\src\yuguard\core\engine.py:44(process)
+   220003    1.328    0.000  129.914    0.001 G:\Yubi\src\yuguard\core\call.py:102(accept)
+   207006    2.279    0.000  125.140    0.001 G:\Yubi\src\yuguard\core\call.py:184(_drain)
+   207919    1.048    0.000  121.006    0.001 G:\Yubi\src\yuguard\core\session.py:144(process)
+   192385    3.410    0.000  117.743    0.001 G:\Yubi\src\yuguard\core\session.py:156(_utterance)
+   618240    3.067    0.000   60.028    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:165(_word)
+   192385    3.638    0.000   59.716    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:123(feed)
+   618240    6.298    0.000   56.666    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:170(_word_piece)
+    89113    3.374    0.000   52.351    0.001 G:\Yubi\src\yuguard\core\session.py:214(_complete_turn)
+   617950   11.114    0.000   26.461    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:208(_is_run_word)
+    89113    1.725    0.000   19.183    0.000 G:\Yubi\src\yuguard\core\intents.py:59(tag)
+    89113    0.226    0.000   12.739    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:160(close)
+    89113    1.076    0.000   12.513    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:143(finish)
+   220141    2.170    0.000   11.894    0.000 G:\Yubi\src\yuguard\adapters\parallel.py:176(_own_frames)
+    89113    6.709    0.000   11.617    0.000 G:\Yubi\src\yuguard\core\lexicon.py:40(of)
+   114647    1.677    0.000   10.406    0.000 G:\Yubi\src\yuguard\core\audit.py:98(append)
+   618240    3.707    0.000    8.733    0.000 G:\Yubi\src\yuguard\core\normalizer.py:40(normalize_word)
+    10000    0.145    0.000    8.673    0.001 G:\Yubi\src\yuguard\core\call.py:168(_open)
+  2103711    4.309    0.000    8.494    0.000 {built-in method builtins.any}
+   642844    0.769    0.000    6.498    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:199(_close_run)
+   114647    1.610    0.000    5.401    0.000 G:\Yubi\src\yuguard\core\audit.py:66(body_hash)
+    93117    2.622    0.000    5.189    0.000 G:\Yubi\src\yuguard\core\lexicon.py:94(find)
+   682749    0.989    0.000    4.171    0.000 G:\Yubi\src\yuguard\core\normalizer.py:183(subtokens)
+    49612    0.520    0.000    4.159    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:240(render)
+   690545    2.570    0.000    4.063    0.000 G:\Yubi\src\yuguard\core\normalizer.py:166(classify_subtoken)
+  2572087    2.969    0.000    3.761    0.000 {method 'get' of 'dict' objects}
+   440385    2.769    0.000    3.704    0.000 {method 'decode' of 'msgspec.json.Decoder' objects}
+    91710    1.450    0.000    3.637    0.000 G:\Yubi\src\yuguard\core\session.py:220(<genexpr>)
+   281498    0.980    0.000    3.626    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:106(since)
+  1745422    2.219    0.000    3.320    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\enum.py:1266(__hash__)
+   683245    3.183    0.000    3.183    0.000 {method 'findall' of 're.Pattern' objects}
+   601657    0.886    0.000    3.183    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:95(text)
+   220140    0.333    0.000    3.068    0.000 G:\Yubi\src\yuguard\adapters\jsonl_io.py:70(decode_frame)
+   220140    1.923    0.000    3.025    0.000 G:\Yubi\src\yuguard\core\engine.py:22(shard_of)
+   370611    1.156    0.000    2.988    0.000 G:\Yubi\src\yuguard\core\redaction.py:80(_mint)
+      108    0.135    0.001    2.841    0.026 G:\Yubi\src\yuguard\adapters\parallel.py:231(drain)
+   114647    0.309    0.000    2.743    0.000 G:\Yubi\src\yuguard\core\audit.py:73(to_builtins)
+    10000    0.076    0.000    2.688    0.000 G:\Yubi\src\yuguard\core\session.py:60(open_call)
+  1239909    2.007    0.000    2.538    0.000 G:\Yubi\src\yuguard\core\pii_shield.py:212(<genexpr>)
+
+
