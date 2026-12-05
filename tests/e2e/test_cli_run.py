@@ -73,6 +73,19 @@ def test_run_without_classifier(tmp_path: Path, capsys: pytest.CaptureFixture[st
     assert "Intent classifier: not used in this run." in (out / REPORT_HTML).read_text(encoding="utf-8")
 
 
+def test_run_with_another_policy(tmp_path: Path) -> None:
+    """``--policy`` reaches every stage: the report and each call's audit summary name it."""
+    out = tmp_path / "out"
+    args = ["run", "--out", str(out), "--calls", "30", "--packs", "dev", "--replicates", "20"]
+    policy = Path(__file__).resolve().parents[2] / "policies" / "v3.yaml"
+    assert main([*args, "--no-classifier", "--workers", "1", "--policy", str(policy)]) == 0
+    report = json.loads((out / REPORT_JSON).read_text(encoding="utf-8"))
+    assert report["policy_version"] == "v3"
+    summaries = (out / "dev" / "summaries.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(summaries) == 30
+    assert {json.loads(line)["policy_version"] for line in summaries} == {"v3"}
+
+
 def test_run_rejects_unknown_pack(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["run", "--out", str(tmp_path), "--packs", "dev,nope"]) == 2
     assert "unknown pack" in capsys.readouterr().out

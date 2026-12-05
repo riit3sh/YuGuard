@@ -96,6 +96,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         replicates=args.replicates,
         classifier=not args.no_classifier,
         say=_print,
+        policy_path=Path(args.policy) if args.policy else None,
     )
     _print(f"code {manifest.git_sha[:12]} policy {report.policy_version} python {manifest.python}")
     for section in report.packs:
@@ -231,6 +232,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--workers", type=int, default=_default_workers())
     run.add_argument("--replicates", type=int, default=1000, help="bootstrap replicates for the CIs")
     run.add_argument("--no-classifier", action="store_true", help="lexicon only (ablation)")
+    run.add_argument("--policy", default=None, help="policy YAML (default: policies/v4.yaml)")
     run.set_defaults(func=_cmd_run)
 
     simulate = sub.add_parser("simulate", help="write a simulated frames.jsonl + labels.jsonl")

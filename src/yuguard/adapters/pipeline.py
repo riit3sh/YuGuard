@@ -64,11 +64,12 @@ def run_pipeline(
     replicates: int = 1000,
     classifier: bool = True,
     say: Callable[[str], None] = lambda _: None,
+    policy_path: Path | None = None,
 ) -> tuple[Report, Manifest, list[StageTime]]:
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = build_manifest()
     (out_dir / MANIFEST_FILE).write_bytes(_pretty(manifest))
-    policy = load_policy()
+    policy = load_policy(policy_path)  # the default policy unless a file is given
     stages = _Stages(say)
     scorer: IntentScorer | None = None
     if classifier and policy.classifier is not None:
@@ -82,6 +83,7 @@ def run_pipeline(
             replicates=replicates,
             stages=stages,
             scorer=scorer,
+            policy_path=policy_path,
         )
         for plan in plans
     ]
@@ -123,14 +125,17 @@ def _run_pack(
     replicates: int,
     stages: _Stages,
     scorer: IntentScorer | None,
+    policy_path: Path | None,
 ) -> PackSection:
     stages.say(f"pack {plan.pack}: {plan.calls} calls, seed {seed}, {workers} worker(s)")
     name, inp = plan.pack, where / INPUT_DIR
-    policy = load_policy()
+    policy = load_policy(policy_path)
     sim = stages.run(f"{name}: simulate", lambda: simulate_to(inp, name, seed, plan.calls, policy))
     run = stages.run(
         f"{name}: audit",
-        lambda: audit_run(inp / FRAMES_FILE, where, workers, classifier=scorer is not None, scorer=scorer),
+        lambda: audit_run(
+            inp / FRAMES_FILE, where, workers, policy_path, classifier=scorer is not None, scorer=scorer
+        ),
     )
     problems = stages.run(f"{name}: verify audit log", lambda: verify_log(where))
     ev = stages.run(
