@@ -2,7 +2,7 @@
 
 The dev pack (``sim/packs/dev.yaml``) makes 85% of calls with the healthy prompt version v13 and
 15% with v14, whose agent-fault rates are three times higher. Every test uses the policy's own
-breaker configuration (``policies/v2.yaml``) and asserts, for each seed: v14 trips at least once,
+breaker configuration (``policies/v3.yaml``, same as v2) and asserts, for each seed: v14 trips at least once,
 never before ``min_calls`` of its calls; v13 never trips.
 
 - ``test_faulty_version_trips_healthy_never_does``: 20 seeds x ``CALLS`` calls. Each call's

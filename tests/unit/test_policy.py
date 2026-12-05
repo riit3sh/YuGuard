@@ -1,5 +1,5 @@
-"""Policy parsing and validation: v1 and v2 load; v2 differs from the frozen v1 only where its
-header says; every class of mistake is reported by name."""
+"""Policy parsing and validation: v1, v2 and v3 load; each differs from the one before only where
+its header says; every class of mistake is reported by name."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def _expect_error(data: dict[str, Any], fragment: str) -> None:
         build_rules(parse_policy(yaml.safe_dump(data)))
 
 
-@pytest.mark.parametrize("name", ["v1.yaml", "v2.yaml"])
+@pytest.mark.parametrize("name", ["v1.yaml", "v2.yaml", "v3.yaml"])
 def test_policy_loads_and_every_rule_is_registered(name: str) -> None:
     p = load_policy(POLICIES_DIR / name)
     assert p.version == Path(name).stem
@@ -54,9 +54,10 @@ def test_policy_loads_and_every_rule_is_registered(name: str) -> None:
     assert len(build_rules(p)) == len(p.rules)
 
 
-def test_default_policy_is_v2() -> None:
-    assert policy().version == "v2"
+def test_default_policy_is_v3() -> None:
+    assert policy().version == "v3"
     assert policy().breaker is not None
+    assert policy().classifier is not None
 
 
 def test_v1_is_unchanged_since_the_lexicon_freeze() -> None:
@@ -77,6 +78,18 @@ def test_v2_differs_from_v1_only_where_its_header_says() -> None:
     cues_v1, cues_v2 = v1["shield"].pop("secret_cue_words"), v2["shield"].pop("secret_cue_words")
     assert cues_v2 == [*cues_v1, "code"]  # change 2
     assert v2 == v1  # everything else (intent lexicon, negation, rules, thresholds): identical
+
+
+def test_v3_differs_from_v2_only_in_the_intent_lexicon() -> None:
+    v2, v3 = _yaml("v2.yaml"), _yaml("v3.yaml")
+    assert (v2.pop("version"), v3.pop("version")) == ("v2", "v3")
+    intents_v2, intents_v3 = v2.pop("intents"), v3.pop("intents")  # change 4
+    assert v3 == v2  # shield, negation, escalation, rules, breaker, classifier: identical
+    assert set(intents_v3) == set(intents_v2)
+    for name, spec in intents_v2.items():
+        new = intents_v3[name]
+        assert (new["speaker"], new["negatable"]) == (spec["speaker"], spec["negatable"]), name
+        assert set(spec["phrases"]) <= set(new["phrases"]), name  # v3 only adds phrases
 
 
 def test_digest_tracks_the_text() -> None:
@@ -118,7 +131,7 @@ def test_bare_no_in_yaml_is_caught() -> None:
         (("escalation", "ack_intents"), ["NOPE"], "unknown intent"),
         (("intents", "PITCH", "phrases"), ["sip", "SIP"], "duplicate phrases"),
         (("intents", "PITCH", "phrases"), ["sip", "..."], "has no words"),
-        (("intents", "DISCLOSURE_AI", "phrases"), [], "needs phrases or cooccur"),
+        (("intents", "ESCALATION_ACK", "phrases"), [], "needs phrases or cooccur"),  # it has no cooccur
         (("intents", "DISCLOSURE_RECORDING", "cooccur", 0, "window"), 0, "cooccur window"),
         (("intents", "DISCLOSURE_RECORDING", "cooccur", 0, "anchors"), ["call me"], "single word"),
     ],

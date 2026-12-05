@@ -119,7 +119,7 @@ def test_classifier_cv_command(tmp_path: Path, capsys: pytest.CaptureFixture[str
     (path,) = out.iterdir()
     assert path.name.startswith("classifier-cv-")
     run = json.loads(path.read_text(encoding="utf-8"))
-    assert run["policy_file"] == "v2.yaml"
+    assert run["policy_file"] == "v3.yaml"
     assert run["cv"]["pack"] == "dev"
     assert [(p["c"], p["threshold"]) for p in run["cv"]["points"]] == [(1.0, 0.4), (1.0, 0.6)]
     assert "threshold" in capsys.readouterr().out

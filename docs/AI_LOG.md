@@ -7,6 +7,17 @@ No invented entries.
 | Tool | Model | Used for |
 |---|---|---|
 | Claude Code (VS Code extension) | Claude Opus 5.5 | planning, implementation, tests, docs |
+| Claude Code subagent (separate context) | Claude Opus 5.5 | wrote the blind template pack without seeing the policy (docs/BLIND_PACK.md) |
+
+## Lexicon changes after the freeze
+The v1 lexicon was frozen before the held-out pack was first scored (docs/EVAL.md); `policies/v1.yaml`
+is pinned by a test. Every later change to what the guard matches is listed here and in the policy
+header, and the first and latest held-out scores are both reported.
+
+| Policy | Change | Why | Evidence it rests on |
+|---|---|---|---|
+| v2 | `shield.secret_cue_words` + `code` | A one-time code read back after "code" stayed in clear text (mistake #24) | First held-out score |
+| v3 | Intent lexicon broadened by concept (anchor/target pairs and common Indian-English and Hinglish forms), policy change 4 | Held-out recall stayed low after the classifier (score 3): the lexicon listed lines, not concepts | Held-out misses were read while writing it, so held-out is no longer out-of-sample for v3; v3 is measured on a new blind pack written by a separate agent that never saw the policy (docs/BLIND_PACK.md), committed after v3 |
 
 ## Mistakes found and fixed
 | # | Phase | Symptom | Diagnosis | Fix | Commit |

@@ -9,8 +9,8 @@ from yuguard.adapters.manifest import find_project_root
 from yuguard.core.policy import Policy, parse_policy
 
 # v1.yaml stays as it was frozen before the held-out pack was first scored (docs/EVAL.md);
-# v2.yaml is v1 plus the changes listed at its top.
-DEFAULT_POLICY: Final = "v2.yaml"
+# v2.yaml is v1 plus the changes listed at its top; v3.yaml is v2 plus a broader lexicon (change 4).
+DEFAULT_POLICY: Final = "v3.yaml"
 
 
 def default_policy_path() -> Path:

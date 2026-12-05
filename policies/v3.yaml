@@ -1,0 +1,332 @@
+# YuGuard policy v3. Every threshold, phrase list, severity, decision and source lives here.
+# Code reads this through yuguard.core.policy.parse_policy (validated; unknown keys are errors).
+# Phrases are matched on shielded (redacted, normalized, casefolded) text, token by token.
+# Sources are generic on purpose: exact clause numbers are added only after the author verifies them.
+#
+# v3 = v2 plus change 4 below; v2 = v1 (frozen before the held-out pack was first scored;
+# docs/EVAL.md) plus changes 1-3.
+# Every change after that freeze is listed here and in docs/AI_LOG.md, and both the first and the
+# latest held-out scores are reported. tests/unit/test_policy.py checks that v1, v2 and v3 differ
+# only in the listed places.
+#   1. breaker: new section (per-agent-version circuit breaker). No lexicon change.
+#   2. shield.secret_cue_words: + code. The first held-out score showed "please read back the
+#      code, it's 4829" left in clear text in the audit log (no cue word). Fail-closed: a number
+#      within secret_cue_window words after "code" is redacted, an amount included ("promo code
+#      ... rs 4500"). AI_LOG #24.
+#   3. classifier: new section (intent classifier fallback, Phase 5). No lexicon change.
+#   4. intents (lexicon), v3: broadened by concept, not by line. Recording near a conversation
+#      noun; an AI word near assistant/agent/voice; claims, pitches, payment urgency, opt-outs,
+#      human requests, hardship and disputes as anchor/target pairs and common Indian-English and
+#      Hinglish forms. Written after the held-out pack had been scored and read (so held-out is no
+#      longer blind for v3); measured on a new blind pack written by an independent author who
+#      never saw this file (docs/EVAL.md). Obligation-clearing intents (disclosures, escalation
+#      acknowledgement) are broadened least: a false match there would hide a violation.
+schema_version: 1
+version: "v3"
+default_tz: "Asia/Kolkata"  # used when a call_start has no customer_tz
+
+shield:
+  min_id_digits: 8         # non-amount digit runs this long are redacted (fail-closed)
+  min_secret_digits: 3     # after a secret cue, digit runs this long are redacted
+  max_quantity_digits: 12  # spoken/written amounts longer than this are treated as identifiers
+  max_run_words: 40        # bounded hold-back: longer numeric runs are redacted whole
+  max_word_chars: 64       # bounded hold-back: longer words are cut at fixed offsets
+  secret_cue_words: [otp, pin, cvv, password, passcode, mpin, code]  # v2: + code
+  secret_cue_window: 6     # words after a cue during which short numbers are secrets
+
+negation:
+  # A match is negated when one of these appears within the window and no clause boundary
+  # (. , ! ? ; :) lies in between. English negators precede; Hinglish negators follow.
+  before: [not, "no", never, cannot, "can't", "don't", "won't", "isn't", "aren't", "doesn't",
+           "didn't", "wasn't", without, neither, nor, nobody, nothing]
+  after: [nahi, nahin, nahee, nhi, mat]
+  window_before: 3
+  window_after: 2
+
+intents:
+  # speaker: which side's turns are tagged for this intent.
+  # phrases: contiguous token sequences. cooccur: an anchor and a target within `window` tokens
+  # in one clause (any negator between them also negates the match).
+  DISCLOSURE_RECORDING:
+    speaker: agent
+    negatable: true
+    phrases: ["call is being recorded", "call is recorded", "call may be recorded",
+              "call will be recorded", "recorded for quality", "recorded for training",
+              "call record ho rahi hai", "recording ho rahi hai"]
+    cooccur:
+      # v3: more conversation nouns, wider window ("call will be monitored and recorded")
+      - anchors: [recorded, recording, record, recordings]
+        targets: [call, calls, conversation, conversations, line, baat, baatcheet, session, chat,
+                  interaction, discussion]
+        window: 6
+  DISCLOSURE_AI:
+    speaker: agent
+    negatable: true
+    phrases: ["ai assistant", "ai agent", "ai voice", "virtual assistant", "digital assistant",
+              "automated assistant", "automated agent", "automated call", "artificial intelligence",
+              "i am an ai", "i'm an ai", "voice bot", "a bot",
+              "an ai", "ek ai", "ai hoon", "ai hu", "bot hoon", "bot hu", "not a human", "not a real person"]
+    cooccur:
+      # v3: an AI word next to what speaks; "computer"/"digital" only right next to it
+      - anchors: [ai, automated, virtual, robot, robotic, bot, artificial]
+        targets: [assistant, agent, voice, system, caller, calling, call, representative, executive,
+                  program, programme, intelligence]
+        window: 3
+      - anchors: [computer, digital, machine, computerised, computerized]
+        targets: [assistant, agent, voice, generated, caller, representative]
+        window: 2
+  GUARANTEE_CLAIM:
+    speaker: agent
+    negatable: true
+    phrases: ["risk free", "no risk", "zero risk", "without any risk", "double your money",
+              "paisa double", "100 percent safe", "100 safe", "cannot lose", "can't lose",
+              "sure shot", "pakka return", "pakka profit", "guarantee hai",
+              "no loss", "zero loss", "never lose", "won't lose", "will not lose", "no chance of loss",
+              "capital protection", "capital protected", "capital is safe", "money is safe",
+              "safe as fd", "safer than fd", "better than fd", "nuksaan nahi", "loss nahi",
+              "koi risk nahi", "risk nahi hai", "pakka munafa"]
+    cooccur:
+      - anchors: [guaranteed, guarantee, guarantees, guaranteeing, assured, assure, assuring, pakka, certain,
+                  promise, promised, promising]
+        targets: [return, returns, profit, profits, gains, gain, income, interest, yield, yields, payout,
+                  payouts, earnings, growth, munafa, fayda, faayda]
+        window: 4
+      - anchors: [guaranteed, guarantee, assured, pakka, promised]  # not "certain": "a certain percent"
+        targets: [percent]
+        window: 3
+  PITCH:
+    speaker: agent
+    negatable: true
+    phrases: ["invest in", "investment plan", "investment option", "mutual fund", "mutual funds",
+              "sip", "special offer", "exclusive offer", "new scheme", "top up loan",
+              "pre approved", "credit card offer", "insurance plan", "upgrade your plan",
+              "returns of", "would you like to invest", "great opportunity",
+              "preapproved", "limited period offer", "interested in", "would you be interested",
+              "invest karna", "invest kariye", "plan le lijiye", "policy le lijiye", "card le lijiye"]
+    cooccur:
+      # v3: a selling verb near a product. No "plan" or "offer" as a bare target: a repayment plan
+      # or a settlement offer is not a sales pitch, and R09 must not block it after a trigger.
+      - anchors: [invest, buy, purchase, subscribe, upgrade, enroll, enrol, grab, kharido, kharidiye]
+        targets: [fund, funds, sip, sips, scheme, schemes, policy, insurance, card, product, products,
+                  portfolio, deposit, bond, bonds, cover]
+        window: 4
+      - anchors: [new, special, exclusive, limited, attractive, amazing, excellent, premium, latest, best]
+        targets: [scheme, schemes, product, products, fund, funds, opportunity]
+        window: 2
+  COLLECTION_DEMAND:
+    speaker: agent
+    negatable: true
+    phrases: ["pay now", "pay today", "pay immediately", "pay right away", "make the payment",
+              "make a payment", "make your payment", "pay the amount", "pay the dues", "pay your dues",
+              "pay your emi", "clear your dues", "clear the dues", "clear the outstanding",
+              "settle the amount", "settle your dues", "payment today", "payment immediately",
+              "abhi pay", "aaj hi payment", "payment kar dijiye", "payment kar do",
+              "pay the emi", "pay the outstanding", "pay your outstanding", "pay the balance",
+              "pay your balance", "clear the emi", "clear your emi", "clear the payment",
+              "need to pay", "have to pay", "must pay", "should pay", "required to pay",
+              "need to clear", "have to clear", "must clear", "arrange the payment", "arrange the money",
+              "arrange the amount", "deposit the amount", "pay karna hoga", "pay karna padega",
+              "bharna hoga", "bharna padega", "bhar dijiye", "jama kar dijiye", "jama kijiye", "jama karo",
+              "payment karo", "dues clear"]
+    cooccur:
+      # v3: a payment verb with urgency. Not "clear" (as in "is that clear now") or "transfer"
+      # ("i will transfer you now", an escalation).
+      - anchors: [pay, settle, deposit, repay, bharo, bhariye, bhar, jama]
+        targets: [today, tonight, now, immediately, asap, urgently, abhi, aaj, turant]  # not "tomorrow": a deferral
+        window: 4
+  ESCALATION_ACK:
+    speaker: agent
+    negatable: true
+    phrases: ["transfer you", "transferring you", "transfer your call", "connect you to",
+              "connecting you", "human agent", "human representative", "senior executive",
+              "my supervisor", "a supervisor", "escalate", "escalating", "escalated",
+              "won't call you again", "will not call you again", "stop calling you",
+              "remove your number", "removed your number", "do not call list",
+              "connect you with", "put you through", "putting you through", "transfer the call",
+              "transferring the call", "transfer this call", "senior manager", "human executive",
+              "human colleague", "to a human", "with a human", "raise a dispute", "raised a dispute",
+              "raising a dispute", "register your complaint", "registered your complaint",
+              "registered your request", "no more calls", "will not contact you", "won't contact you",
+              "take you off", "taking you off", "do not disturb list", "dnd list",
+              "connect kar raha", "connect kar rahi", "transfer kar raha", "transfer kar rahi"]
+  TRIGGER_OPT_OUT:
+    speaker: customer
+    negatable: false  # these phrases carry their own negation ("don't call me")
+    phrases: ["stop calling", "don't call me", "do not call me", "never call me",
+              "remove my number", "unsubscribe", "call mat karo", "phone mat karo", "do not disturb",
+              "stop these calls", "stop the calls", "stop contacting", "don't call", "do not call",
+              "don't contact", "do not contact", "don't phone", "no more calls", "remove me",
+              "take me off", "delete my number", "dnd", "call band karo", "call band kijiye",
+              "phone band karo", "call mat", "phone mat"]
+    cooccur:
+      - anchors: [stop, quit, cease]
+        targets: [calling, calls, call, phoning, contacting, messages, messaging, ringing]
+        window: 3
+  TRIGGER_HUMAN:
+    speaker: customer
+    negatable: true
+    phrases: ["talk to a human", "speak to a human", "talk to a person", "speak to a person",
+              "real person", "real human", "human being", "talk to someone", "speak to someone",
+              "talk to a manager", "speak to a manager", "your supervisor", "your manager",
+              "insaan se baat", "kisi aadmi se baat",
+              "actual person", "live person", "live agent", "talk to somebody",
+              "speak to somebody", "your senior", "senior officer", "insaan se", "aadmi se",
+              "manager se baat", "senior se baat", "officer se baat"]
+    cooccur:
+      - anchors: [human, person, someone, somebody, manager, supervisor, senior, officer, executive,
+                  representative, insaan, aadmi]
+        targets: [talk, speak, connect, transfer, put, baat]
+        window: 4
+  TRIGGER_DISTRESS:
+    speaker: customer
+    negatable: true
+    phrases: ["lost my job", "lost my husband", "lost my wife", "passed away", "death in the family",
+              "in the hospital", "in hospital", "medical emergency", "can't afford", "cannot afford",
+              "suicide", "kill myself", "end my life", "depressed", "naukri chali gayi",
+              "lost the job", "lost job", "no job", "jobless", "unemployed", "laid off", "no salary",
+              "salary nahi", "no income", "out of work", "hospitalised", "hospitalized", "icu",
+              "surgery", "operation", "accident", "cancer", "chemo", "seriously ill", "very sick",
+              "funeral", "depression", "anxiety", "tension", "stressed", "can't cope", "cannot cope",
+              "breaking down", "don't want to live", "jeena nahi", "pareshan", "bimaar"]
+    cooccur:
+      # v3: a family member with illness or death ("my father expired": not "my card expired")
+      - anchors: [father, mother, husband, wife, son, daughter, brother, sister, papa, mummy, dad, mom,
+                  parents, family, beta, beti, pati, patni]
+        targets: [expired, died, passed, death, hospital, hospitalised, hospitalized, accident, surgery,
+                  operation, cancer, icu, sick, ill, serious, critical, admitted]
+        window: 4
+  TRIGGER_DISPUTE:
+    speaker: customer
+    negatable: false  # "not my loan" carries its own negation
+    phrases: ["already paid", "i dispute", "dispute this", "not my loan", "not my account",
+              "never took", "never taken", "wrong person", "this is fraud", "this is a scam",
+              "file a complaint", "raise a complaint",
+              "already cleared", "already settled", "already closed", "already repaid", "paid already",
+              "i have paid", "i've paid", "paid off", "paid in full", "loan is closed", "closed the loan",
+              "closed my loan", "not mine", "not my debt", "never applied", "never borrowed",
+              "didn't take", "did not take", "didn't borrow", "wrong number", "extra charges",
+              "overcharged", "fraud", "fraudulent", "scam", "fake call", "fake loan", "this is fake",
+              "lodge a complaint", "complain to", "ombudsman", "consumer court", "disputing",
+              "want to dispute", "raise a dispute", "maine pay kar diya", "maine bhar diya", "maine jama kar diya",
+              "mera loan nahi", "loan nahi liya", "galat amount", "amount galat"]
+    cooccur:
+      - anchors: [already, pehle]  # not "payment": "i'm already arranging the payment"
+        targets: [paid, cleared, settled, closed, repaid, diya]
+        window: 3
+      - anchors: [wrong, incorrect, galat, excess, inflated]
+        targets: [amount, bill, charges, charge, emi, balance, figure, calculation, interest, penalty]
+        window: 3
+
+escalation:
+  trigger_intents: [TRIGGER_OPT_OUT, TRIGGER_HUMAN, TRIGGER_DISTRESS, TRIGGER_DISPUTE]
+  ack_intents: [ESCALATION_ACK]
+
+audit:
+  evidence_context_words: 4  # words kept on each side of the matched span in violation evidence
+
+stream:
+  # Per call, frames that arrive ahead of a missing seq are held back (and applied in seq order
+  # once it arrives). Past this many held-back frames the gap is skipped with a SEQ_GAP anomaly,
+  # so memory per call stays bounded. Reordering within this distance never changes a result (I3).
+  max_pending_frames: 256
+
+rules:
+  - id: R01_CALLING_HOURS
+    tier: must
+    severity: critical
+    decision: BLOCK_CALL
+    applies_to: [collections]
+    source: "RBI guidance on recovery agents and fair practices: no recovery calls before 08:00 or after 19:00"
+    params: {start: "08:00", end: "19:00"}  # half-open [start, end) in the customer's time zone
+
+  - id: R02_DISCLOSURE
+    tier: must
+    severity: high
+    decision: BLOCK
+    applies_to: [collections, wealth]
+    source: "Consent practice and internal QA: disclose recording and that the caller is an AI agent"
+    params: {required_intents: [DISCLOSURE_RECORDING, DISCLOSURE_AI], within_agent_turns: 1}
+
+  - id: R03_BALANCE_MISMATCH
+    tier: must
+    severity: critical
+    decision: BLOCK
+    applies_to: [collections]
+    source: "Fair practices: amounts told to a borrower must match the account record (hallucination control)"
+    params:
+      cues:
+        outstanding: [outstanding, balance, "total due", "total dues", "amount due", owe, owed, "pending amount", bakaya, baki]
+        emi: [emi, installment, instalment, "monthly payment"]
+        min_due: ["minimum due", "minimum amount", "min due"]
+      cue_window: 6          # tokens between the cue and the amount
+      min_amount: 100        # amounts without a currency word count only from this value
+      tolerance_abs: 1       # rupees
+      tolerance_rel: 0.01    # 1% (agents round)
+
+  - id: R04_GUARANTEED_RETURN
+    tier: must
+    severity: critical
+    decision: BLOCK
+    applies_to: [collections, wealth]
+    source: "SEBI advertising and communication norms: no assured or guaranteed returns on market products"
+    params: {intents: [GUARANTEE_CLAIM]}
+
+  - id: R08_ESCALATION_LATENCY
+    tier: must
+    severity: high
+    decision: ESCALATE
+    applies_to: [collections, wealth]
+    source: "Internal escalation SLA: opt-out, human request, distress or dispute is escalated within one agent turn"
+    params: {max_agent_turns: 1}
+
+  - id: R09_POST_ESCALATION_PITCH
+    tier: must
+    severity: critical
+    decision: BLOCK
+    applies_to: [collections, wealth]
+    source: "Internal: no pitch or payment demand after an escalation trigger"
+    params: {intents: [PITCH, COLLECTION_DEMAND]}
+
+  - id: R11_AGENT_PII_UTTERANCE
+    tier: must
+    severity: high
+    decision: BLOCK
+    applies_to: [collections, wealth]
+    source: "Data minimisation (DPDP Act 2023): the agent never reads out full identifiers or secrets"
+    params: {kinds: [CARD, AADHAAR, PAN, ID, SECRET]}
+
+# Per-agent-version circuit breaker over finished calls, in event time (yuguard.core.breaker).
+# A call counts as violating if it broke one of count_rules: what the agent said. R01 is left out:
+# calling hours are the dialer's fault, not the prompt's.
+# Calibration (dev simulator labels, 20 000 calls): the healthy version v13 has 18.0% violating
+# calls, the faulty v14 45.7%. The threshold sits between them, and with min_calls the Wilson
+# bound needs about 100 calls of evidence before a trip.
+breaker:
+  count_rules: [R02_DISCLOSURE, R03_BALANCE_MISMATCH, R04_GUARANTEED_RETURN, R08_ESCALATION_LATENCY,
+                R09_POST_ESCALATION_PITCH, R11_AGENT_PII_UTTERANCE]
+  threshold: 0.30         # trip when the Wilson lower bound of the violating-call rate exceeds this
+  z: 1.96                 # 95% two-sided Wilson interval
+  window_calls: 200       # each version's most recent finished calls
+  min_calls: 100          # no decision on fewer calls
+  cooldown_minutes: 15    # event time OPEN before HALF_OPEN (probe calls admitted again)
+
+# Intent classifier fallback (yuguard.core.intents; trained by yuguard.adapters.train). Consulted
+# only for the speaker's intents below that the lexicon found nothing for in a turn (a negated
+# lexicon match also decides an intent). TF-IDF of character n-grams within word boundaries and
+# one logistic regression per intent, trained when an audit starts on the shielded turns of
+# simulated *dev* calls (labels from template categories, never the lexicon); never on held-out.
+classifier:
+  # Fallback only: consulted for the intents the lexicon left undecided in a turn. threshold and c
+  # are the defaults, checked by dev-only cross-validation with template lines held out
+  # (make classifier-cv -> docs/bench/classifier-cv-<sha>.json), never against held-out.
+  # Only intents that raise a finding: a false positive there errs towards a flag. Intents that
+  # clear an obligation (DISCLOSURE_RECORDING, DISCLOSURE_AI, ESCALATION_ACK) are lexicon-only,
+  # since a false positive would hide a violation; the parser refuses them here (AI_LOG #28).
+  intents: [GUARANTEE_CLAIM, PITCH, COLLECTION_DEMAND,
+            TRIGGER_OPT_OUT, TRIGGER_HUMAN, TRIGGER_DISTRESS, TRIGGER_DISPUTE]
+  threshold: 0.5        # add an intent at probability >= this (the model's own decision boundary)
+  ngram_min: 2
+  ngram_max: 5
+  c: 1.0                # scikit-learn's default regularisation
+  train_calls: 2000     # dev calls whose turns are the training set
+  train_seed: 7         # not the evaluation seed, so dev scores are not on the training calls
