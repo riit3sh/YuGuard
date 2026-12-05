@@ -189,10 +189,11 @@ calls in 18 seeds, after 104 and 182 in the other two; every seed tripped two or
 since a half-open breaker re-opens on the next 100 calls. Through the real pipeline (slow test,
 all 20 seeds) every seed gave exactly the counts its labels give (calls, violating calls, trips,
 refused calls): on dev phrasing the guard flagged the same violating calls the labels name.
-That slow run was measured with policy v2 before the classifier; with v4 and the classifier the
-fast suite's seed passes (dev: 100% on every rule, so counts still equal labels), but the 20-seed
-slow run was not repeated. On the blind pack, v3's false alarms tripped the healthy version 4
-times in 20 000 calls (`eval-v3-blind-first-58870cb71ad8.json`).
+That slow run was first measured with policy v2 before the classifier, and repeated at the
+freeze with policy v4 and the classifier (`make test-all` at `c0ae73c`, code as `9a094d3`: 879
+passed): all 20 seeds pass. On the blind pack, v3's false alarms tripped the healthy version 4
+times in 20 000 calls (`eval-v3-blind-first-58870cb71ad8.json`); on blind2, v4's tripped it 56
+times (`eval-v4-blind2-first-dc731273babc.json`; README, Limitations).
 Mutation check: a threshold of 0.15 fails the test on seed 1 (the healthy version trips), 0.55
 fails it too (the faulty version never trips).
 

@@ -43,7 +43,7 @@ turn, later pitches are blocked; I6 the faulty version trips the breaker, the he
 seeds); I7 any chunking gives identical redactions; I8 identical output across seeds and worker
 counts. Edge cases: 07:59:59/19:00:00 in NRI time zones, Devanagari and full-width digits,
 zero-width characters, conflicting duplicates, gaps, malformed JSON (quarantined). Scope:
-`docs/invariants.md`. 856 tests (fast suite), coverage 99%.
+`docs/invariants.md`. 879 tests (20 slow), coverage 99%.
 
 ## 6. Empirical Benchmarks & Performance Metrics
 Detection, out-of-sample (micro F1, call-level bootstrap 95% CI, 20 000 calls per pack, each
