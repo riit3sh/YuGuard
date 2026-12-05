@@ -1,0 +1,103 @@
+# yuguard profile: 10000 dev calls (seed 20261206), 220140 frames, one shard
+# git 8898c09cc0e35cc2565c10df6b4cd864316ef3de dirty=False
+# python 3.12.14 on Windows-11-10.0.26300-SP0
+# wall 1880.30 s under cProfile (profiling overhead included); input lines 220245
+
+## top 40 by tottime
+         598228618 function calls (598225316 primitive calls) in 1872.106 seconds
+
+   Ordered by: internal time
+   List reduced from 695 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+ 46784325  189.378    0.000  189.378    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1832(_shadowed_dict)
+  6237910   87.361    0.000  225.220    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1806(_check_class)
+  1069356   56.854    0.000  185.497    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:107(_assert_all_finite)
+  6237910   45.140    0.000  369.098    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1845(getattr_static)
+  1960486   43.762    0.000   83.606    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:1599(_is_fitted)
+ 42846007   41.733    0.000   73.496    0.000 {built-in method builtins.isinstance}
+   891130   41.400    0.000 1176.895    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_base.py:366(decision_function)
+  6237910   41.356    0.000   47.219    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1797(_check_instance)
+  1069356   41.271    0.000  761.851    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:733(check_array)
+ 35199635   40.870    0.000   44.864    0.000 {built-in method builtins.hasattr}
+   891130   30.842    0.000   34.964    0.000 G:\Yubi\.venv\Lib\site-packages\numpy\_core\shape_base.py:378(stack)
+   891130   28.647    0.000 1280.029    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_base.py:429(_predict_proba_lr)
+  2049599   27.589    0.000  419.474    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\dependencies.py:618(_is_native_dataframe)
+ 31287674   27.039    0.000   27.817    0.000 {method 'get' of 'dict' objects}
+ 36536330   26.571    0.000   26.571    0.000 {method 'endswith' of 'str' objects}
+  2940729   25.698    0.000   40.186    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\base.py:537(__sklearn_tags__)
+  9089526   23.573    0.000   56.720    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\_config.py:36(get_config)
+ 18713730   23.068    0.000   36.789    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\dependencies.py:50(_get_imported_module)
+  6237910   20.907    0.000  390.005    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\_utils.py:1651(_hasattr_static)
+   980243   20.773    0.000 1005.032    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:2932(validate_data)
+   891130   18.920    0.000   28.170    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\_array_api.py:638(_expit)
+  1069356   18.694    0.000   18.694    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+  9000890   17.340    0.000   22.600    0.000 {built-in method _abc._abc_instancecheck}
+  2049599   17.056    0.000  447.182    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\stable\v2\dependencies.py:58(is_into_dataframe)
+   891130   16.135    0.000   16.135    0.000 {built-in method scipy.sparse._sparsetools.csr_matvec}
+  2673390   15.581    0.000   67.273    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_logistic.py:1628(__sklearn_tags__)
+  1069356   15.520    0.000  207.382    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:519(_ensure_sparse_format)
+  6237910   14.769    0.000   22.835    0.000 <frozen importlib._bootstrap>:1390(_handle_fromlist)
+   891130   14.607    0.000  128.836    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\extmath.py:166(safe_sparse_dot)
+  2673390   14.135    0.000   51.692    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\base.py:595(__sklearn_tags__)
+  1069356   13.652    0.000   34.190    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:365(_num_samples)
+  5792345   13.379    0.000   51.738    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\_array_api.py:375(get_namespace)
+    89113   13.321    0.000   81.697    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\feature_extraction\text.py:1257(_count_vocab)
+  2049599   12.683    0.000  109.486    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\plugins.py:270(is_native_dataframe)
+  1960486   12.557    0.000  160.952    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:1637(check_is_fitted)
+  9267752   12.217    0.000   22.947    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\_config.py:28(_get_threadlocal_config)
+   891130   12.097    0.000 1388.257    0.002 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_logistic.py:1573(predict_proba)
+21006767/21004159   11.713    0.000   11.716    0.000 {built-in method builtins.len}
+  3635865   11.624    0.000   25.768    0.000 {built-in method builtins.any}
+  1069356   11.526    0.000  190.601    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\dependencies.py:605(_is_native_series)
+
+
+## top 40 by cumulative
+         598228618 function calls (598225316 primitive calls) in 1872.106 seconds
+
+   Ordered by: cumulative time
+   List reduced from 695 to 40 due to restriction <40>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    1.333    1.333 1880.300 1880.300 g:\Yubi\src\yuguard\adapters\parallel.py:224(run_shard)
+   220140    1.452    0.000 1864.755    0.008 g:\Yubi\src\yuguard\core\engine.py:44(process)
+   220003    1.349    0.000 1862.006    0.008 g:\Yubi\src\yuguard\core\call.py:102(accept)
+   207006    3.357    0.000 1857.281    0.009 g:\Yubi\src\yuguard\core\call.py:184(_drain)
+   207919    1.248    0.000 1852.001    0.009 g:\Yubi\src\yuguard\core\session.py:146(process)
+   192385    3.856    0.000 1848.623    0.010 g:\Yubi\src\yuguard\core\session.py:158(_utterance)
+    89113    4.907    0.000 1804.678    0.020 g:\Yubi\src\yuguard\core\session.py:216(_complete_turn)
+    89113    4.014    0.000 1770.535    0.020 g:\Yubi\src\yuguard\core\intents.py:71(tag)
+    89113    8.950    0.000 1746.586    0.020 g:\Yubi\src\yuguard\adapters\train.py:95(proba)
+   891130   12.097    0.000 1388.257    0.002 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_logistic.py:1573(predict_proba)
+   891130   28.647    0.000 1280.029    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_base.py:429(_predict_proba_lr)
+   891130   41.400    0.000 1176.895    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\linear_model\_base.py:366(decision_function)
+   980243   20.773    0.000 1005.032    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:2932(validate_data)
+  1069356   41.271    0.000  761.851    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:733(check_array)
+  2049599   17.056    0.000  447.182    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\stable\v2\dependencies.py:58(is_into_dataframe)
+  1069356    4.812    0.000  421.551    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:44(_nw_into_df_or_series)
+  2049599   27.589    0.000  419.474    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\dependencies.py:618(_is_native_dataframe)
+  6237910   20.907    0.000  390.005    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\_utils.py:1651(_hasattr_static)
+  6237910   45.140    0.000  369.098    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1845(getattr_static)
+    89113    1.299    0.000  349.306    0.004 G:\Yubi\.venv\Lib\site-packages\sklearn\feature_extraction\text.py:2116(transform)
+    89113    8.680    0.000  254.086    0.003 G:\Yubi\.venv\Lib\site-packages\sklearn\feature_extraction\text.py:1698(transform)
+   980243    3.068    0.000  240.043    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:2772(_check_feature_names)
+   980243    3.413    0.000  236.131    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:2338(_get_feature_names)
+  6237910   87.361    0.000  225.220    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1806(_check_class)
+  1069356   15.520    0.000  207.382    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:519(_ensure_sparse_format)
+  1069356    6.804    0.000  202.274    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\stable\v2\dependencies.py:76(is_into_series)
+  1069356   11.526    0.000  190.601    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\dependencies.py:605(_is_native_series)
+ 46784325  189.378    0.000  189.378    0.000 C:\Users\rites\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\inspect.py:1832(_shadowed_dict)
+  1069356   56.854    0.000  185.497    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:107(_assert_all_finite)
+  1960486   12.557    0.000  160.952    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:1637(check_is_fitted)
+    89113    5.159    0.000  141.140    0.002 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\_param_validation.py:187(wrapper)
+   891130   14.607    0.000  128.836    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\extmath.py:166(safe_sparse_dot)
+  2049599   12.683    0.000  109.486    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\plugins.py:270(is_native_dataframe)
+  2940729    8.449    0.000   85.751    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\_tags.py:250(get_tags)
+    89113    1.594    0.000   85.565    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\feature_extraction\text.py:1409(transform)
+  1960486   43.762    0.000   83.606    0.000 G:\Yubi\.venv\Lib\site-packages\sklearn\utils\validation.py:1599(_is_fitted)
+   891130    4.108    0.000   83.548    0.000 G:\Yubi\.venv\Lib\site-packages\scipy\sparse\_base.py:1006(__matmul__)
+    89113   13.321    0.000   81.697    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\feature_extraction\text.py:1257(_count_vocab)
+  2049599    2.878    0.000   79.542    0.000 G:\Yubi\.venv\Lib\site-packages\narwhals\_utils.py:1657(is_compliant_dataframe)
+    89113    4.797    0.000   77.715    0.001 G:\Yubi\.venv\Lib\site-packages\sklearn\preprocessing\_data.py:1968(normalize)
+
+
