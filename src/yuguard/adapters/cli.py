@@ -224,7 +224,9 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument(
         "--calls", type=int, default=DEFAULT_RUN_CALLS, help="calls per blind/held-out pack (dev: a quarter)"
     )
-    run.add_argument("--packs", default="blind,heldout,dev", help="comma-separated template packs")
+    run.add_argument(
+        "--packs", default="blind2,blind,dev", help="comma-separated template packs (also: heldout)"
+    )
     run.add_argument("--seed", type=int, default=DEFAULT_SEED)
     run.add_argument("--workers", type=int, default=_default_workers())
     run.add_argument("--replicates", type=int, default=1000, help="bootstrap replicates for the CIs")

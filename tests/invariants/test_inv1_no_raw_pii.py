@@ -97,8 +97,8 @@ def test_secret_after_cue_never_survives(data: st.DataObject, cue: str, secret: 
 # ---- end-to-end half (Phase 4) ----------------------------------------------------------------------
 E2E_SEED = 4242
 E2E_CALLS = 300
-# `run`'s default packs: each out-of-sample pack gets --calls, dev a quarter.
-E2E_PACKS = {"blind": E2E_CALLS, "heldout": E2E_CALLS, "dev": E2E_CALLS // 4}
+# Every pack: each out-of-sample pack gets --calls, dev a quarter (as in `run`).
+E2E_PACKS = {"blind2": E2E_CALLS, "blind": E2E_CALLS, "heldout": E2E_CALLS, "dev": E2E_CALLS // 4}
 _SPOKEN = {w: str(i) for i, w in enumerate(DIGIT_WORDS)} | {"oh": "0"}
 _REPEAT = re.compile(r"\b(double|triple)\s+(zero|one|two|three|four|five|six|seven|eight|nine|oh|\d)\b")
 _WORD = re.compile(r"\b(zero|one|two|three|four|five|six|seven|eight|nine|oh)\b")
