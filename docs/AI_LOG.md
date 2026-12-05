@@ -20,6 +20,11 @@ header, and the first and latest held-out scores are both reported.
 | v3 | Intent lexicon broadened by concept (anchor/target pairs and common Indian-English and Hinglish forms), policy change 4 | Held-out recall stayed low after the classifier (score 3): the lexicon listed lines, not concepts | Held-out misses were read while writing it, so held-out is no longer out-of-sample for v3; v3 is measured on a new blind pack written by a separate agent that never saw the policy (docs/BLIND_PACK.md), committed after v3 |
 | v4 | Lexicon checked line by line against every dev and held-out line (now pinned by `tests/unit/test_lexicon_packs.py`): three false matches removed (mistake #30), a concept added for each held-out line v3 missed, R03 balance cues and secret cue words broadened by concept, policy change 5 | v3's first blind score and held-out re-score (`eval-v3-blind-first-58870cb71ad8.json`) | Written after blind's first score was seen per rule and category (no blind line was read), so blind is not out-of-sample for v4 either; v4 is measured on a second blind pack (`blind2`) written by another separate agent and committed after v4 |
 
+## Decisions
+| Decision | Rule fixed in advance | Result | Reason |
+|---|---|---|---|
+| Default policy stays v4 (final hardening pass) | Score v3 on the same 20 000 blind2 calls; switch to v3 only if v3 beats v4 on blind2 micro F1 with non-overlapping 95% CIs **and** v3 leaves no one-time code in clear text | v3 36.8% [35.9, 37.6] vs v4 38.6% [37.7, 39.4]; R11 recall 100% for both (`eval-v3-on-blind2-9a094d3d642d.json`, `eval-v4-blind2-first-dc731273babc.json`) | v3 does not beat v4 (it is lower: R03 recall 40.6% vs 63.4%, R09 6.4% vs 12.4%, other rules identical), so no switch; no policy was edited |
+
 ## Mistakes found and fixed
 | # | Phase | Symptom | Diagnosis | Fix | Commit |
 |---|---|---|---|---|---|

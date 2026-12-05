@@ -123,6 +123,22 @@ acknowledgements); R09 recall 12.4%. The classifier alone found 6.0% of blind2 i
 0.028). The same file scores v4 on blind at 61.7% [60.7, 62.6] (v3: 55.3%), but blind is not
 out-of-sample for v4. No policy was changed after score 5.
 
+### Fair comparison: v3 and v4 on the same blind2 calls
+blind2 was written after v4, so it is out-of-sample for both policies. Score 6 runs v3 on the
+same 20 000 blind2 calls (seed 20261206) with `make eval POLICY=policies/v3.yaml`, code `9a094d3`,
+file `eval-v3-on-blind2-9a094d3d642d.json`; v4's figures are from score 5's file.
+
+| Policy on blind2 | Micro F1 [95% CI] | Precision | Recall | R11 recall (one-time codes and IDs redacted) |
+|---|---|---|---|---|
+| v4 (score 5) | **38.6% [37.7, 39.4]** | 26.8% | 68.5% | 100% (741 of 741) |
+| v3 (score 6) | 36.8% [35.9, 37.6] | 25.7% | 64.6% | 100% (741 of 741) |
+
+Only two rules differ: R03 recall 63.4% (v4) vs 40.6% (v3) and R09 recall 12.4% vs 6.4%; the
+counts for R01, R02, R04, R08 and R11 are identical. Neither policy leaves a one-time code in
+clear text on blind2. Decision rule, fixed before this run: switch the default to v3 only if v3
+beats v4 on blind2 micro F1 with non-overlapping intervals **and** leaves no code in clear text.
+v3 scores lower, so **v4 stays the default** (docs/AI_LOG.md, "Decisions").
+
 What the two blind scores say: a concept lexicon checked against every known line is exact on
 the phrasings it was built from (dev and held-out: 100%) and finds 63-69% of violations on text
 written by someone who never saw it, with many false alarms where an unseen phrasing should clear
