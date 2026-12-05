@@ -60,8 +60,9 @@ tokenizing 11.6; audit chaining 11.1). Under several workers, every worker still
 call id of every input line (about 1 us per line).
 
 ## `make run` sample size
-`make run` simulates and audits 5 000 calls from each blind pack + 1 250 dev calls (until
-`58870cb`: 5 000 held-out + 1 250 dev); `make eval` runs 20 000 per blind and held-out pack +
+`make run` simulates and audits 2 000 calls from each blind pack + 500 dev calls (`RUN_CALLS`;
+until `0183362`: 5 000 + 1 250, whose cold run took 177 s on the development laptop, too close to
+the limit; until `58870cb`: 5 000 held-out + 1 250 dev); `make eval` runs 20 000 per blind and held-out pack +
 5 000 dev for the reported scores. The larger sample did not fit the 3-minute cold-run limit on the
 development laptop (image build included), although GitHub's Linux runner ran it easily; the
 measurements are in the message of commit `b7be132`. The full 100k-call figures come only from

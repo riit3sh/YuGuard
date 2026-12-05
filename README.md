@@ -10,11 +10,14 @@ in versioned YAML (`policies/v4.yaml`, the default).
 ```
 make run
 ```
-Builds the pinned image and runs it with `--network none`: simulate 5 000 calls from each of two
-blind template packs (written by agents that never saw the policy) and 1 250 dev calls, audit them
+Builds the pinned image and runs it with `--network none`: simulate 2 000 calls from each of two
+blind template packs (written by agents that never saw the policy) and 500 dev calls, audit them
 on all cores, verify the audit log, evaluate against the simulator's labels and write
 `out/report.html` (self-contained) and `out/report.json`. CI times a cold run and fails above
-170 s. Needs Docker and GNU make (on Windows: Git Bash + `choco install make`).
+170 s. **`make run` scores a reduced sample** (`RUN_CALLS=2000`, same seed) so that build and run
+fit in 3 minutes, so its intervals are wider than the reported ones. The committed files in
+`docs/bench/` are the full runs: `make eval` (20 000 calls per pack) for every score, `make bench`
+(100 000 calls) for performance. `make run RUN_CALLS=20000` scores the full sample. Needs Docker and GNU make (on Windows: Git Bash + `choco install make`).
 
 Other targets: `make test` (unit, adversarial, invariant and end-to-end tests; coverage gate 90%),
 `make test-all` (adds slow tests), `make eval` (20 000 calls per test pack plus held-out, the reported scores),

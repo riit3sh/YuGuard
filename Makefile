@@ -11,6 +11,9 @@ export MSYS_NO_PATHCONV := 1
 UV        ?= uv
 IMAGE     ?= yuguard:local
 RUN_NAME  ?= yuguard-run
+# make run scores a reduced sample (calls per blind pack, dev a quarter) to fit the 3-minute limit;
+# the reported scores come from make eval (20 000 per pack), performance from make bench.
+RUN_CALLS ?= 2000
 GIT_SHA   := $(shell git describe --always --dirty --abbrev=40 2>/dev/null || echo unknown)
 PYTEST    := $(UV) run --frozen pytest
 YUGUARD   := PYTHONPATH=src $(UV) run --frozen python -m yuguard
@@ -53,13 +56,13 @@ run: ## build the pinned image and run end to end offline (<3 min cold); outputs
 	@start=$$(date +%s); \
 	docker build --build-arg GIT_SHA=$(GIT_SHA) -t $(IMAGE) . ; \
 	docker rm -f $(RUN_NAME) >/dev/null 2>&1 || true; \
-	docker run --name $(RUN_NAME) --network none $(IMAGE) run --out /app/out; \
+	docker run --name $(RUN_NAME) --network none $(IMAGE) run --out /app/out --calls $(RUN_CALLS); \
 	rm -rf out; docker cp $(RUN_NAME):/app/out ./out; \
 	docker rm $(RUN_NAME) >/dev/null; \
 	echo "make run: total $$(( $$(date +%s) - start )) s (build + run); outputs in ./out"
 
 run-local: ## same pipeline without Docker (dev convenience)
-	$(YUGUARD) run --out out
+	$(YUGUARD) run --out out --calls $(RUN_CALLS)
 
 bench: ## 100k-call benchmark -> docs/bench/$(LABEL)-<sha>.json (the only source of perf numbers)
 	$(YUGUARD) bench --label $(LABEL) --calls $(BENCH_CALLS) --repeats $(BENCH_REPEATS) $(if $(WORKERS),--workers $(WORKERS))
