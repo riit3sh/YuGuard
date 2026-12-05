@@ -2,7 +2,7 @@
 **Candidate Name:** Ritesh S
 **Institution & Roll Identifier:** VIT Vellore | 23BCT0248
 **GitHub Repository Link:** https://github.com/riit3sh/Yubi_Task
-**Target Commit Hash:** `dc73127` (last code commit)
+**Target Commit Hash:** `9a094d3` (last code commit; final docs: tag `submission-final`)
 
 ## 1. Problem Definition
 Audit every call of autonomous voice agents (100k/day, Indian lending: collections and wealth)
@@ -13,7 +13,7 @@ spec names no rules, so I defined seven must-tier rules with sources (`policies/
 ## 2. Solution Approach with usecase
 1. A dialer streams transcript frames (JSONL); `yuguard audit` (or `make run`) consumes them.
 2. Each turn is redacted, tagged with intents, and checked by rules; a violating agent turn gets BLOCK/ESCALATE.
-3. Every decision lands in a hash-chained, redacted audit log (`verify-log`).
+3. Every decision lands in a hash-chained, tamper-evident, redacted audit log (`verify-log`).
 4. A per-version circuit breaker refuses a prompt version whose violating-call rate is provably high.
 5. `report.html` shows per-rule precision/recall with CIs, examples and breaker events.
 
@@ -46,12 +46,12 @@ zero-width characters, conflicting duplicates, gaps, malformed JSON (quarantined
 `docs/invariants.md`. 856 tests (fast suite), coverage 99%.
 
 ## 6. Empirical Benchmarks & Performance Metrics
-Detection (micro F1, call-level bootstrap 95% CI, 20 000 calls each, `docs/bench/eval-*.json`):
-dev 100%; held-out, first score (lexicon v1) 34.7% [34.0, 35.5]; v2 with classifier 35.3%;
-policy v3 on a **blind pack written by an agent that never saw the policy**: 55.3% [54.3, 56.3]
-(P 49.3%, R 63.1%); v4 on a second such pack: 38.6% [37.7, 39.4] (R 68.5%; unseen disclosure
-phrasings are flagged: R02 precision 13%). The classifier is calibrated
-(held-out ECE 0.022) but finds 25.7% of held-out and 0.1% of blind intents: it learned wording.
+Detection, out-of-sample (micro F1, call-level bootstrap 95% CI, 20 000 calls per pack, each
+policy on a **pack written after it by an agent that never saw any policy**, `docs/bench/eval-*.json`):
+**v4 (default) on blind2 38.6% [37.7, 39.4]** (P 26.8%, R 68.5%; unseen disclosure phrasings are
+flagged: R02 precision 13%); v3 on the same calls 36.8% [35.9, 37.6]; v3 on blind 55.3% [54.3,
+56.3]; v1 on held-out (first score) 34.7% [34.0, 35.5]. Dev and held-out are development sets
+(v4: 100%), not evidence. The classifier is marginal: alone it finds 0.1% (blind) and 6.0% (blind2) of intents.
 Throughput (100k calls, 8 workers, 5 repeats, 4-core laptop, `perf2-008fb0b3cd2d.json`, before
 the classifier): 487 calls/s [444, 531], 6.91 ms CPU/call, agent-turn latency p50 264 µs, p99 8.97
 ms. Compiling the classifier cut its cost 30x (1 746.6 → 58.2 s per 10k-call profile).

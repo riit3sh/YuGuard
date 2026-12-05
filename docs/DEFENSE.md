@@ -34,9 +34,10 @@ end: "18:00"}`, a new policy version; the R01 boundary tests pin 08:00/19:00 and
 **Add a rule?**
 One class with `@register` in `core/rules/`, one YAML entry; the parser rejects unknown params.
 
-**Classifier failure modes, calibration?** It learns wording, not concepts: recall 97.5% dev,
-25.7% held-out, 0.1% blind; ECE 0.007 / 0.022 / 0.030. Never allowed to clear an obligation
-(AI_LOG #28). Compiled to pure Python after profiling (30x).
+**Classifier failure modes, calibration?** A measured, marginal component: on its own it finds
+0.1% of blind and 6.0% of blind2 intents (ECE 0.030 / 0.028; `eval-v4-blind2-first-dc731273babc.json`)
+against 97.5% on dev, where it was trained. It learns wording, not concepts. Never allowed to
+clear an obligation (AI_LOG #28). Compiled to pure Python after profiling (30x).
 
 **How do you know you did not overfit?** v1 frozen (sha256 pinned by a test) before held-out was
 first scored; every later change in a new policy version, logged, re-scored; each of v3 and v4

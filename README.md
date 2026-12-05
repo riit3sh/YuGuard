@@ -2,8 +2,8 @@
 
 An auditor and inline guard for AI voice-agent calls (Yubi Campus Challenge, Problem 4). It reads
 streaming transcript frames and produces, deterministically: violations with redacted evidence,
-an ALLOW / BLOCK / ESCALATE / BLOCK_CALL decision per turn, a hash-chained redacted audit log,
-and per-prompt-version circuit-breaker events. Rules, phrase lists, thresholds and sources live
+an ALLOW / BLOCK / ESCALATE / BLOCK_CALL decision per turn, a hash-chained, tamper-evident,
+redacted audit log, and per-prompt-version circuit-breaker events. Rules, phrase lists, thresholds and sources live
 in versioned YAML (`policies/v4.yaml`, the default).
 
 ## Run it (one command)
@@ -31,9 +31,9 @@ JSONL frames --decode/validate--> quarantine (malformed: line no. + error kind o
   per call: ordering buffer (call_id, seq) -> drop duplicates, hold out-of-order frames
      -> normalizer (NFKC, digits in any script, spoken numbers, lakh/crore)
      -> PII shield (streaming transducer; RawText never leaves it; fail-closed)
-     -> intent tagger (lexicon with negation windows, then classifier fallback)
+     -> intent tagger (lexicon with negation windows, then a small classifier fallback)
      -> call FSM + rules R01 R02 R03 R04 R08 R09 R11 -> decision per turn
-     -> audit records (RedactedText only, SHA-256 chained) -> append-only log
+     -> audit records (RedactedText only, SHA-256 chained) -> append-only, tamper-evident log
   per finished call: summary -> circuit breaker per agent_version (event time)
 ```
 `src/yuguard/core/` is pure (no I/O, clock, randomness or environment; an AST test enforces it).
@@ -60,18 +60,24 @@ Duplicates of `(call_id, seq)` are dropped; frames may arrive out of order; all 
 | R11 | agent reads out a full card, Aadhaar, PAN, account number or secret | BLOCK |
 
 ## Results (every number from a committed file in `docs/bench/`)
+Out-of-sample first: each policy scored on a template pack written after it by an agent that
+never saw any policy file (`docs/BLIND_PACK.md`), 20 000 calls per pack.
+
 | | file | result |
 |---|---|---|
-| detection, dev (lexicon source) | `eval-v3-blind-first-58870cb71ad8.json` | micro F1 100% |
-| first held-out score, policy v1 | `eval-heldout-first-e0fe3c92ebd9.json` | micro F1 34.7% [34.0, 35.5] |
-| policy v3 on the blind pack | `eval-v3-blind-first-58870cb71ad8.json` | micro F1 55.3% [54.3, 56.3] (P 49.3%, R 63.1%) |
-| policy v4 (default) on the second blind pack | `eval-v4-blind2-first-dc731273babc.json` | micro F1 38.6% [37.7, 39.4] (P 26.8%, R 68.5%) |
-| policy v4 on dev and held-out (development data) | `eval-v4-blind2-first-dc731273babc.json` | micro F1 100% |
-| classifier alone, held-out / blind | `eval-v3-blind-first-58870cb71ad8.json` | recall 25.7% / 0.1%, ECE 0.022 / 0.030 |
+| **policy v4 (default) on blind2**, out-of-sample | `eval-v4-blind2-first-dc731273babc.json` | **micro F1 38.6% [37.7, 39.4]** (P 26.8%, R 68.5%) |
+| policy v3 on the same blind2 calls, out-of-sample | `eval-v3-on-blind2-9a094d3d642d.json` | micro F1 36.8% [35.9, 37.6] (P 25.7%, R 64.6%) |
+| policy v3 on blind, out-of-sample | `eval-v3-blind-first-58870cb71ad8.json` | micro F1 55.3% [54.3, 56.3] (P 49.3%, R 63.1%) |
+| policy v1 on held-out, first score, out-of-sample | `eval-heldout-first-e0fe3c92ebd9.json` | micro F1 34.7% [34.0, 35.5] |
+| classifier alone, blind / blind2 (share of intents found) | `eval-v4-blind2-first-dc731273babc.json` | recall 0.1% / 6.0%, ECE 0.030 / 0.028: marginal |
+| development sets (dev, held-out) under v4: not evidence | `eval-v4-blind2-first-dc731273babc.json` | micro F1 100% (the lexicon was checked against these lines) |
 | throughput, 100k calls, 8 workers | `perf2-008fb0b3cd2d.json` | 487 calls/s [444, 531], 6.91 ms CPU per call |
 | agent-turn decision latency | `perf2-008fb0b3cd2d.json` | p50 264 us, p95 2.8 ms, p99 9.0 ms |
-95% intervals: call-level bootstrap (detection), t-interval over 5 repeats (throughput). Every
-score, in order, with what changed between them: `docs/EVAL.md`; performance: `docs/PERF.md`.
+
+95% intervals: call-level bootstrap (detection), t-interval over 5 repeats (throughput). Almost
+all detection comes from the lexicon; the classifier is a measured, marginal component (it never
+clears an obligation, AI_LOG #28). Every score in one table: `docs/EVAL.md`; performance:
+`docs/PERF.md`.
 
 ## Invariants (tests/invariants/, scope in docs/invariants.md)
 I1 no raw PII in any output · I2 no cross-call leakage at 1000 interleaved calls · I3 any shuffle

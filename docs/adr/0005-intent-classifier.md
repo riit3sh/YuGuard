@@ -14,8 +14,9 @@ escalation acknowledgement) is lexicon-only, since a false positive there would 
 was 93% of a 10k-call run, so the fitted model is compiled into `core/scoring.LinearCharScorer`
 (pure Python, parity with scikit-learn within 1e-9): scoring 1 746.6 -> 58.2 s.
 
-**Consequences.** Measured, not assumed (`docs/EVAL.md`): on dev the classifier alone has recall
-97.5%, ECE 0.007; on held-out 25.7%, ECE 0.022; on the blind pack 0.1%. It is calibrated but
-learns the wording of about a hundred template lines, not the concept, and adds almost nothing on
-unseen text. Generalisation came from broadening the lexicon by concept (v3, v4), each version
+**Consequences.** Measured, not assumed (`docs/EVAL.md`, `eval-v4-blind2-first-dc731273babc.json`):
+on text it never saw, the classifier alone finds 0.1% of blind and 6.0% of blind2 intents (ECE
+0.030 / 0.028); on held-out 25.7% (ECE 0.022), on dev, its training source, 97.5%. It is
+calibrated but learns the wording of about a hundred template lines, not the concept: a marginal
+component that adds almost nothing on unseen text. Generalisation came from broadening the lexicon by concept (v3, v4), each version
 scored on a blind pack written after it.
