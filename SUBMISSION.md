@@ -1,6 +1,6 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification (YuGuard)
-**Candidate Name:** NAME_PLACEHOLDER
-**Institution & Roll Identifier:** COLLEGE_PLACEHOLDER | ROLL_PLACEHOLDER
+**Candidate Name:** Ritesh S
+**Institution & Roll Identifier:** VIT Vellore | 23BCT0248
 **GitHub Repository Link:** https://github.com/riit3sh/Yubi_Task
 **Target Commit Hash:** `dc73127` (last code commit)
 
