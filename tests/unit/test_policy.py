@@ -1,4 +1,4 @@
-"""Policy parsing and validation: v1, v2 and v3 load; each differs from the one before only where
+"""Policy parsing and validation: v1 to v4 load; each differs from the one before only where
 its header says; every class of mistake is reported by name."""
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _expect_error(data: dict[str, Any], fragment: str) -> None:
         build_rules(parse_policy(yaml.safe_dump(data)))
 
 
-@pytest.mark.parametrize("name", ["v1.yaml", "v2.yaml", "v3.yaml"])
+@pytest.mark.parametrize("name", ["v1.yaml", "v2.yaml", "v3.yaml", "v4.yaml"])
 def test_policy_loads_and_every_rule_is_registered(name: str) -> None:
     p = load_policy(POLICIES_DIR / name)
     assert p.version == Path(name).stem
@@ -54,8 +54,8 @@ def test_policy_loads_and_every_rule_is_registered(name: str) -> None:
     assert len(build_rules(p)) == len(p.rules)
 
 
-def test_default_policy_is_v3() -> None:
-    assert policy().version == "v3"
+def test_default_policy_is_v4() -> None:
+    assert policy().version == "v4"
     assert policy().breaker is not None
     assert policy().classifier is not None
 
@@ -90,6 +90,43 @@ def test_v3_differs_from_v2_only_in_the_intent_lexicon() -> None:
         new = intents_v3[name]
         assert (new["speaker"], new["negatable"]) == (spec["speaker"], spec["negatable"]), name
         assert set(spec["phrases"]) <= set(new["phrases"]), name  # v3 only adds phrases
+
+
+def test_v4_differs_from_v3_only_where_its_header_says() -> None:
+    v3, v4 = _yaml("v3.yaml"), _yaml("v4.yaml")
+    assert (v3.pop("version"), v4.pop("version")) == ("v3", "v4")
+    intents_v3, intents_v4 = v3.pop("intents"), v4.pop("intents")  # change 5: lexicon
+    cues_v3, cues_v4 = v3["shield"].pop("secret_cue_words"), v4["shield"].pop("secret_cue_words")
+    assert cues_v4 == [*cues_v3, "tpin", "ipin", "passkey"]
+    balance_v3, balance_v4 = _rule(v3, "R03_BALANCE_MISMATCH"), _rule(v4, "R03_BALANCE_MISMATCH")
+    cue_lists_v3, cue_lists_v4 = balance_v3["params"].pop("cues"), balance_v4["params"].pop("cues")
+    for field, cues in cue_lists_v3.items():
+        assert set(cues) <= set(cue_lists_v4[field]), field  # R03 cues only grow
+    assert v4 == v3  # negation, escalation, rule thresholds, breaker, classifier: identical
+    assert set(intents_v4) == set(intents_v3)
+    removed = {n: set(s["phrases"]) - set(intents_v4[n]["phrases"]) for n, s in intents_v3.items()}
+    assert {n: r for n, r in removed.items() if r} == {  # the three false matches (header, change 5)
+        "PITCH": {"mutual fund", "mutual funds"},
+        "COLLECTION_DEMAND": {"need to pay", "have to pay"},
+        "TRIGGER_DISPUTE": {"extra charges"},
+    }
+    for name, spec in intents_v3.items():
+        new = intents_v4[name]
+        assert (new["speaker"], new["negatable"]) == (spec["speaker"], spec["negatable"]), name
+        for old in spec.get("cooccur", []):  # each v3 spec kept or widened (same window, more words)
+            assert any(
+                c["window"] == old["window"]
+                and set(old["anchors"]) <= set(c["anchors"])
+                and set(old["targets"]) <= set(c["targets"])
+                for c in new.get("cooccur", [])
+            ), (name, old)
+
+
+def test_an_intent_needs_phrases_or_cooccur() -> None:
+    data = _default()
+    data["intents"]["ESCALATION_ACK"]["phrases"] = []
+    data["intents"]["ESCALATION_ACK"].pop("cooccur", None)
+    _expect_error(data, "needs phrases or cooccur")
 
 
 def test_digest_tracks_the_text() -> None:
@@ -131,7 +168,6 @@ def test_bare_no_in_yaml_is_caught() -> None:
         (("escalation", "ack_intents"), ["NOPE"], "unknown intent"),
         (("intents", "PITCH", "phrases"), ["sip", "SIP"], "duplicate phrases"),
         (("intents", "PITCH", "phrases"), ["sip", "..."], "has no words"),
-        (("intents", "ESCALATION_ACK", "phrases"), [], "needs phrases or cooccur"),  # it has no cooccur
         (("intents", "DISCLOSURE_RECORDING", "cooccur", 0, "window"), 0, "cooccur window"),
         (("intents", "DISCLOSURE_RECORDING", "cooccur", 0, "anchors"), ["call me"], "single word"),
     ],

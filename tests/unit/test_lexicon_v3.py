@@ -1,4 +1,5 @@
 """Policy v3's broadened lexicon (change 4): each concept it adds, and each false match it avoids.
+v4 must keep every one of them, so each case runs on both.
 
 Lexicon only (no classifier). The negative rows are the reasons written next to the YAML: a
 broadened obligation-clearing intent must not hide a violation, and a broadened pitch, demand or
@@ -9,7 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from tests.factories import policy, shield
+from tests.factories import shield
+from yuguard.adapters.policy_files import default_policy_path, load_policy
 from yuguard.core.intents import IntentTagger
 from yuguard.core.types import Speaker
 
@@ -76,14 +78,18 @@ CASES = [
 ]
 
 
+TAGGERS = {v: IntentTagger(load_policy(default_policy_path().parent / f"{v}.yaml")) for v in ("v3", "v4")}
+
+
+@pytest.mark.parametrize("version", sorted(TAGGERS))
 @pytest.mark.parametrize(("speaker", "text", "intent", "present"), CASES)
-def test_v3_lexicon(speaker: Speaker, text: str, intent: str, present: bool) -> None:
-    assert policy().version == "v3"
-    turn = IntentTagger(policy()).tag(shield(text), speaker, 1)
+def test_v3_lexicon(version: str, speaker: Speaker, text: str, intent: str, present: bool) -> None:
+    turn = TAGGERS[version].tag(shield(text), speaker, 1)
     assert (intent in {h.intent for h in turn.intents}) is present
 
 
+@pytest.mark.parametrize("version", sorted(TAGGERS))
 @pytest.mark.parametrize("text", ["please stop these calls", "can i speak with your senior"])
-def test_customer_intents_are_not_read_from_agent_turns(text: str) -> None:
-    turn = IntentTagger(policy()).tag(shield(text), Speaker.AGENT, 1)
+def test_customer_intents_are_not_read_from_agent_turns(version: str, text: str) -> None:
+    turn = TAGGERS[version].tag(shield(text), Speaker.AGENT, 1)
     assert not any(h.intent.startswith("TRIGGER_") for h in turn.intents)

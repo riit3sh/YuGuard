@@ -242,7 +242,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--in", dest="input", required=True, help="input JSONL, one frame per line")
     audit.add_argument("--out", default="out", help="output directory (default: out)")
     audit.add_argument("--workers", type=int, default=1, help="worker processes / shards (default: 1)")
-    audit.add_argument("--policy", default=None, help="policy YAML (default: policies/v3.yaml)")
+    audit.add_argument("--policy", default=None, help="policy YAML (default: policies/v4.yaml)")
     audit.add_argument("--no-classifier", action="store_true", help="lexicon only (ablation)")
     audit.set_defaults(func=_cmd_audit)
 
@@ -287,7 +287,7 @@ def _add_measure_commands(sub: argparse._SubParsersAction[argparse.ArgumentParse
     cv = sub.add_parser(
         "classifier-cv", help="dev-only classifier cross-validation -> docs/bench/classifier-cv-<sha>.json"
     )
-    cv.add_argument("--policy", default=None, help="policy YAML (default: policies/v3.yaml)")
+    cv.add_argument("--policy", default=None, help="policy YAML (default: policies/v4.yaml)")
     cv.add_argument("--cs", default="0.3,1,3,10,30", help="comma-separated regularisation strengths C")
     cv.add_argument("--thresholds", default="0.2,0.3,0.4,0.5,0.6,0.7", help="comma-separated thresholds")
     cv.add_argument("--folds", type=int, default=5)
