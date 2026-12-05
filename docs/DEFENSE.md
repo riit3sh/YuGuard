@@ -44,5 +44,25 @@ first scored; every later change in a new policy version, logged, re-scored; eac
 scored on a pack written afterwards by an agent that never saw any policy (`docs/BLIND_PACK.md`).
 Held-out became a development set once its misses were read, and the docs say so.
 
+**Known, measured weak points?** (numbers: `docs/EVAL.md`) (a) R02 floods on unseen phrasing:
+blind2 precision 13.0%, 10 602 false alarms. Fail-closed, but in production it means alert
+fatigue. (b) The breaker counts flags, not truth, so detector drift trips a healthy version
+(`v13`: 57 trips on held-out under v2, 56 on blind2 under v4). Remedy: count only critical rules
+that fire on a detection (R03, R04, R09) and ignore low-confidence or unrecognised-phrasing flags
+(R02, R08). (c) A concept lexicon plateaus at 63-69% recall on unseen text, because it matches only
+the words its author listed and every fix covers phrasings already seen (v4: 61.7% on blind,
+written after it; 38.6% on blind2). The fix is a semantic model trained on varied, real, labelled
+transcripts with real ASR noise.
+
+**Why ship at F1 ~39% out-of-sample?** 38.6% is v4's micro F1 on a pack written by an agent that
+never saw the policy, and the loss is mostly precision in the fail-closed direction: recall is
+68.5%, R01 and R11 are 100%, and every false alarm is an R02 or R08 flag for a phrase it did not
+recognise. What does not depend on phrasing (calling hours, idempotency, ordering, determinism,
+cross-call isolation, redaction of long identifiers) is tested as an invariant, not sampled.
+Every weakness is measured per rule and per template category with call-level confidence
+intervals, so an operator knows where the guard is weak instead of trusting the 100% dev score.
+I would ship it as a deterministic, auditable floor (R02 and R08 in shadow mode), with a semantic
+model trained on real transcripts as the next step, not as a replacement for human QA.
+
 **Out of scope?** ASR errors, languages beyond English and Romanized Hinglish, adversaries who know
 the lexicon, names and addresses as PII, unverified regulatory clause numbers.

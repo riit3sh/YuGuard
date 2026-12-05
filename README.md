@@ -97,9 +97,38 @@ I8 identical output across seeds and 1/2/4 workers.
 | `tests/` | unit, property, adversarial, invariants, architecture, e2e |
 | `docs/` | EVAL, PERF, invariants, BLIND_PACK, AI_LOG, adr/, DEFENSE, PHASE_NOTES |
 
-## Limits
-Synthetic calls only (no ASR errors), English and Romanized Hinglish. Detection is a lexicon of
-concepts plus a char n-gram classifier: on text written by someone who never saw it, recall is
-well below dev (see Results). The 90 s target for 100k calls was not met on the development
-laptop (206 s); the breaker and the audit file are single points at 10x scale (SUBMISSION.md §7).
-Regulatory sources in the policy are generic and must be verified before any production use.
+## Limitations
+Known, measured trade-offs; every number is from `docs/EVAL.md` and the files it names.
+
+- **R02 floods with false alarms on unseen phrasing.** On blind2, v4 raises 12 181 missing-disclosure
+  flags, 10 602 of them false (precision 13.0%, recall 100%): four of the pack's seven combined
+  disclosure openings are not recognised. This fails closed (no missing disclosure goes unflagged),
+  but in production it would bury real alerts (alert fatigue) and block compliant turns. Every one
+  of v4's 11 416 false alarms on blind2 is an R02 or R08 flag (10 602 + 814): a rule that fires
+  because an expected phrase (a disclosure, an acknowledgement) was not recognised.
+- **The circuit breaker counts flags, not truth, so detector drift trips a healthy version.** On
+  held-out under v2, R02 false alarms made 82.4% of the healthy `v13`'s calls look violating: it
+  tripped 57 times and would have refused 10 682 calls (`eval-heldout-v2-lexicon-5077923646ff.json`);
+  on blind2 under v4 it tripped 56 times. Remedy (not built, not measured): count only critical
+  rules that fire on something detected (R03, R04, R09; `breaker.count_rules` in the policy already
+  selects rules) and ignore low-confidence or unrecognised-phrasing flags (R02, R08), which needs
+  code; I6 would then be re-run.
+- **A concept lexicon plateaus on unseen text.** Recall on the blind packs is 63-69% (v3 on blind
+  63.1%, v3 on blind2 64.6%, v4 on blind2 68.5%; micro F1 37-55%), while the lines it was checked
+  against score 100%. A lexicon matches the words its author listed for a concept, and a new writer
+  uses others (R04 recall on blind2: 8.9%); each fix covers phrasings already seen (v4 scores 61.7% on
+  blind, which it was written after, and 38.6% on blind2). The char n-gram classifier, trained on
+  about a hundred dev lines, does not close the gap (0.1% / 6.0% of intents). What would: a semantic
+  model trained on many varied, labelled, real transcripts with real ASR noise, kept behind the rule
+  that a model may raise a finding but never clear an obligation.
+- **Short one-time codes without a cue word.** On blind, R11 recall is 93.2%: 47 codes read out
+  with no cue word were not recognised, so they stay in clear text in that run's audit log (outside
+  I1's scope; blind2: 100%).
+- **The audit log is tamper-evident, not tamper-proof.** `verify-log` detects an edited, dropped,
+  reordered or inserted record against `audit_heads.json`, but whoever can rewrite both files
+  consistently is not detected; production would anchor the heads digest elsewhere (WORM storage
+  or a signature).
+- Synthetic calls only (no ASR errors), English and Romanized Hinglish. The 90 s target for 100k
+  calls was not met on the development laptop (206 s); the breaker and the audit file are single
+  points at 10x scale (SUBMISSION.md §7). Regulatory sources in the policy are generic and must be
+  verified before any production use.
