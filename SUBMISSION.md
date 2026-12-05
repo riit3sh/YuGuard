@@ -2,7 +2,8 @@
 **Candidate Name:** Ritesh S
 **Institution & Roll Identifier:** VIT Vellore | 23BCT0248
 **GitHub Repository Link:** https://github.com/riit3sh/Yubi_Task
-**Target Commit Hash:** `9a094d3` (last code commit; final docs: tag `submission-final`)
+**Target Commit Hash:** `b57b743` (last code commit)
+Docs-only commits follow; final commit tagged `submission-final-2`.
 
 ## 1. Problem Definition
 Audit every call of autonomous voice agents (100k/day, Indian lending: collections and wealth)
