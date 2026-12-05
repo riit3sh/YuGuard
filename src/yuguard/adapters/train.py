@@ -8,6 +8,9 @@ merged into one example weighted by their count. The held-out pack is never read
 
 Model: TF-IDF of character n-grams within word boundaries (``char_wb``, sublinear tf) and one
 L2-regularised logistic regression per intent (liblinear, fixed random_state): deterministic.
+scikit-learn fits it; the guard scores with ``compile_scorer``'s pure ``LinearCharScorer`` (the
+exported weights, equal within 1e-9), because scikit-learn's per-call input validation made
+scoring one turn cost milliseconds (docs/PERF.md).
 
 ``cross_validate`` is the dev-only evidence for the policy's threshold and C: template lines are
 split into folds, and each fold's turns are scored by a model trained without any of its lines,
@@ -29,6 +32,7 @@ from yuguard.adapters.manifest import Manifest
 from yuguard.core.pii_shield import shield_text
 from yuguard.core.policy import ClassifierConfig, Policy
 from yuguard.core.redaction import RawText, RedactedText
+from yuguard.core.scoring import LinearCharScorer
 from yuguard.core.types import Speaker
 from yuguard.eval.metrics import ratios
 from yuguard.sim.generator import Oracle, WireUtterance, make_call
@@ -97,6 +101,42 @@ class SklearnScorer:
         return {intent: float(model.predict_proba(x)[0, 1]) for intent, model in self.models.items()}
 
 
+# The vectorizer settings LinearCharScorer reproduces; compile_scorer refuses anything else.
+_COMPILABLE: Final[Mapping[str, object]] = {
+    "analyzer": "char_wb",
+    "lowercase": True,
+    "preprocessor": None,
+    "strip_accents": None,
+    "binary": False,
+    "use_idf": True,
+    "sublinear_tf": True,
+    "norm": "l2",
+}
+
+
+def compile_scorer(scorer: SklearnScorer) -> LinearCharScorer:
+    """The same model as a pure ``LinearCharScorer``: exported vocabulary, idf and coefficients."""
+    params = scorer.vectorizer.get_params()
+    wrong = sorted(k for k, v in _COMPILABLE.items() if params[k] != v)
+    if wrong:
+        msg = f"cannot compile a vectorizer with these settings changed: {', '.join(wrong)}"
+        raise ValueError(msg)
+    for intent, model in scorer.models.items():
+        if [bool(c) for c in model.classes_] != [False, True]:
+            msg = f"{intent}: expected classes [False, True], got {list(model.classes_)}"
+            raise ValueError(msg)
+    ngram_min, ngram_max = scorer.vectorizer.ngram_range
+    return LinearCharScorer(
+        intents=scorer.intents,
+        ngram_min=int(ngram_min),
+        ngram_max=int(ngram_max),
+        vocabulary={gram: int(col) for gram, col in scorer.vectorizer.vocabulary_.items()},
+        idf=scorer.vectorizer.idf_,
+        coef=np.vstack([m.coef_[0] for m in scorer.models.values()]),
+        intercepts=[float(m.intercept_[0]) for m in scorer.models.values()],
+    )
+
+
 def fit(examples: Sequence[TurnExample], cfg: ClassifierConfig) -> SklearnScorer:
     from sklearn.feature_extraction.text import TfidfVectorizer  # noqa: PLC0415 - heavy import, adapters only
     from sklearn.linear_model import LogisticRegression  # noqa: PLC0415
@@ -122,7 +162,7 @@ def fit(examples: Sequence[TurnExample], cfg: ClassifierConfig) -> SklearnScorer
     return SklearnScorer(vectorizer, models)
 
 
-_TRAINED: dict[str, SklearnScorer] = {}
+_TRAINED: dict[str, LinearCharScorer] = {}
 
 
 def _policy_key(policy: Policy) -> str:
@@ -133,8 +173,9 @@ def _policy_key(policy: Policy) -> str:
     return hashlib.sha256(msgspec.json.encode(policy)).hexdigest()
 
 
-def train_scorer(policy: Policy) -> SklearnScorer:
-    """The policy's classifier trained on dev turns (once per policy content and process)."""
+def train_scorer(policy: Policy) -> LinearCharScorer:
+    """The policy's classifier trained on dev turns (once per policy content and process), compiled
+    to a ``LinearCharScorer`` (equal to scikit-learn's probabilities within 1e-9, much faster)."""
     cfg = policy.classifier
     if cfg is None:
         msg = "the policy has no classifier section"
@@ -143,7 +184,7 @@ def train_scorer(policy: Policy) -> SklearnScorer:
     scorer = _TRAINED.get(key)
     if scorer is None:
         examples = turn_examples(TRAIN_PACK, policy, cfg.train_seed, cfg.train_calls)
-        scorer = _TRAINED[key] = fit(examples, cfg)
+        scorer = _TRAINED[key] = compile_scorer(fit(examples, cfg))
     return scorer
 
 
@@ -198,7 +239,7 @@ def cross_validate(
         held = [e for e in examples if any(fold_of[line] == fold for line in e.lines)]
         kept = [e for e in examples if all(fold_of[line] != fold for line in e.lines)]
         for c in cs:
-            scorer = fit(kept, msgspec.structs.replace(cfg, c=c))
+            scorer = compile_scorer(fit(kept, msgspec.structs.replace(cfg, c=c)))
             for e in held:
                 probs = scorer.proba(e.text)
                 for intent in scoped_intents(policy, cfg, e.speaker):
