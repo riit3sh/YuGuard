@@ -31,6 +31,9 @@ from yuguard.adapters.manifest import Manifest, build_manifest
 from yuguard.adapters.parallel import ShardResult, audit_run_detailed, run_shard
 from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.simulate import FRAMES_FILE, SimResult, simulate_to
+from yuguard.adapters.train import train_scorer
+from yuguard.core.policy import Policy
+from yuguard.core.scoring import IntentScorer
 
 _SIM_META: Final = "sim.json"
 # Two-sided 95% critical values of Student's t for df = 1..30 (checked numerically in the tests).
@@ -126,6 +129,7 @@ class BenchReport(msgspec.Struct, frozen=True, kw_only=True):
     input: SimResult
     input_bytes: int
     generation_s: float | None  # None when the cached input was reused
+    classifier_train_s: float | None = None  # one-time training before the repeats (None: no classifier)
     frames: int
     repeats: tuple[RepeatBench, ...]
     frames_per_s: Spread
@@ -190,15 +194,24 @@ def _repeat(results: list[ShardResult], wall_s: float, frames: int, calls: int) 
     )
 
 
+def _trained(policy: Policy) -> tuple[IntentScorer | None, float | None]:
+    if policy.classifier is None:
+        return None, None
+    t0 = time.perf_counter()
+    scorer = train_scorer(policy)
+    return scorer, round(time.perf_counter() - t0, 3)
+
+
 def run_bench(config: BenchConfig, cache_dir: Path, work_dir: Path) -> BenchReport:
     manifest = build_manifest()
     frames_path, sim, generation_s = ensure_input(cache_dir, config.pack, config.seed, config.calls)
+    scorer, train_s = _trained(load_policy())  # once, outside the timed repeats
     repeats: list[RepeatBench] = []
     frames = 0
     for _ in range(config.repeats):
         shutil.rmtree(work_dir, ignore_errors=True)
         t0 = time.perf_counter()
-        run, shards = audit_run_detailed(frames_path, work_dir, config.workers, measure=True)
+        run, shards = audit_run_detailed(frames_path, work_dir, config.workers, measure=True, scorer=scorer)
         wall = time.perf_counter() - t0
         frames = run.frames
         repeats.append(_repeat(shards, wall, run.frames, run.calls))
@@ -212,6 +225,7 @@ def run_bench(config: BenchConfig, cache_dir: Path, work_dir: Path) -> BenchRepo
         input=sim,
         input_bytes=frames_path.stat().st_size,
         generation_s=generation_s,
+        classifier_train_s=train_s,
         frames=frames,
         repeats=tuple(repeats),
         frames_per_s=spread([r.frames_per_s for r in repeats]),
@@ -247,11 +261,12 @@ def run_profile(pack: str, seed: int, calls: int, *, cache_dir: Path, work_dir: 
     """cProfile of one in-process shard over the whole input; returns the stats as text."""
     manifest = build_manifest()
     frames_path, sim, _ = ensure_input(cache_dir, pack, seed, calls)
+    scorer, _ = _trained(load_policy())  # training is not profiled: it happens once per process
     shutil.rmtree(work_dir, ignore_errors=True)
     profiler = cProfile.Profile()
     t0 = time.perf_counter()
     profiler.enable()
-    result = run_shard(str(frames_path), str(work_dir), 0, 1, None)
+    result = run_shard(str(frames_path), str(work_dir), 0, 1, None, scorer=scorer)
     profiler.disable()
     wall = time.perf_counter() - t0
     shutil.rmtree(work_dir, ignore_errors=True)

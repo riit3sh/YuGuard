@@ -70,6 +70,10 @@ def test_v2_differs_from_v1_only_where_its_header_says() -> None:
     assert (v1.pop("version"), v2.pop("version")) == ("v1", "v2")
     breaker = v2.pop("breaker")  # change 1
     assert set(breaker) == {"count_rules", "threshold", "z", "window_calls", "min_calls", "cooldown_minutes"}
+    classifier = v2.pop("classifier")  # change 3
+    assert set(classifier) == {
+        *("intents", "threshold", "ngram_min", "ngram_max", "c", "train_calls", "train_seed"),
+    }
     cues_v1, cues_v2 = v1["shield"].pop("secret_cue_words"), v2["shield"].pop("secret_cue_words")
     assert cues_v2 == [*cues_v1, "code"]  # change 2
     assert v2 == v1  # everything else (intent lexicon, negation, rules, thresholds): identical
@@ -213,3 +217,22 @@ def test_policy_without_breaker_is_valid() -> None:
     data = _default()
     del data["breaker"]
     assert parse_policy(yaml.safe_dump(data)).breaker is None
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "fragment"),
+    [
+        ("intents", ["PITCH", "NOPE"], "unknown intent 'NOPE'"),
+        ("intents", [], "classifier.intents: must not be empty"),
+        ("intents", ["PITCH", "PITCH"], "duplicates"),
+        ("threshold", 1.0, "classifier.threshold"),
+        ("ngram_min", 6, "ngram_min"),
+        ("c", 0, "classifier.c"),
+        ("train_calls", 0, "train_calls"),
+        ("ngram", 3, "ngram"),  # typo: unknown key
+    ],
+)
+def test_classifier_errors(key: str, value: object, fragment: str) -> None:
+    data = _default()
+    data["classifier"][key] = value
+    _expect_error(data, fragment)

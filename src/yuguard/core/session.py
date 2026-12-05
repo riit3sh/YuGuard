@@ -24,6 +24,7 @@ from yuguard.core.policy import Policy
 from yuguard.core.redaction import EMPTY_REDACTED, RedactedText
 from yuguard.core.rules import build_rules
 from yuguard.core.rules.base import AnyRule, CallContext, Finding
+from yuguard.core.scoring import IntentScorer
 from yuguard.core.types import (
     Action,
     ActionName,
@@ -47,11 +48,12 @@ class StepOutput(msgspec.Struct, frozen=True):
 
 
 class Pipeline:
-    """Everything derived from the policy. Immutable after construction; safe to share."""
+    """Everything derived from the policy (and the classifier's scorer, if any). Immutable after
+    construction; safe to share."""
 
-    def __init__(self, policy: Policy) -> None:
+    def __init__(self, policy: Policy, scorer: IntentScorer | None = None) -> None:
         self.policy = policy
-        self.tagger = IntentTagger(policy)
+        self.tagger = IntentTagger(policy, scorer)
         self.rules: tuple[AnyRule, ...] = build_rules(policy)
         self.trigger_intents = frozenset(policy.escalation.trigger_intents)
         self.ack_intents = frozenset(policy.escalation.ack_intents)

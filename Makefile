@@ -23,7 +23,7 @@ WORKERS      ?=
 PROFILE_CALLS ?= 10000
 EVAL_CALLS   ?= 20000
 
-.PHONY: help setup lint fmt type test test-all run run-local bench eval profile check-submission ci clean
+.PHONY: help setup lint fmt type test test-all run run-local bench eval profile classifier-cv check-submission ci clean
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -70,6 +70,9 @@ eval: ## held-out + dev evaluation (run's pipeline, no Docker) -> docs/bench/eva
 
 profile: ## cProfile of one shard on 10k calls -> docs/bench/profile-<sha>.txt
 	$(YUGUARD) profile --calls $(PROFILE_CALLS)
+
+classifier-cv: ## dev-only cross-validation of the intent classifier -> docs/bench/classifier-cv-<sha>.json
+	$(YUGUARD) classifier-cv
 
 check-submission: ## SUBMISSION.md <= 800 words with header + 8 sections
 	$(UV) run --frozen python scripts/check_submission.py SUBMISSION.md

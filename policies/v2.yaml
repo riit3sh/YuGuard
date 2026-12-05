@@ -12,6 +12,7 @@
 #      code, it's 4829" left in clear text in the audit log (no cue word). Fail-closed: a number
 #      within secret_cue_window words after "code" is redacted, an amount included ("promo code
 #      ... rs 4500"). AI_LOG #24.
+#   3. classifier: new section (intent classifier fallback, Phase 5). No lexicon change.
 schema_version: 1
 version: "v2"
 default_tz: "Asia/Kolkata"  # used when a call_start has no customer_tz
@@ -202,3 +203,21 @@ breaker:
   window_calls: 200       # each version's most recent finished calls
   min_calls: 100          # no decision on fewer calls
   cooldown_minutes: 15    # event time OPEN before HALF_OPEN (probe calls admitted again)
+
+# Intent classifier fallback (yuguard.core.intents; trained by yuguard.adapters.train). Consulted
+# only for the speaker's intents below that the lexicon found nothing for in a turn (a negated
+# lexicon match also decides an intent). TF-IDF of character n-grams within word boundaries and
+# one logistic regression per intent, trained when an audit starts on the shielded turns of
+# simulated *dev* calls (labels from template categories, never the lexicon); never on held-out.
+classifier:
+  # Fallback only: consulted for the intents the lexicon left undecided in a turn. threshold and c
+  # are the defaults, checked by dev-only cross-validation with template lines held out
+  # (make classifier-cv -> docs/bench/classifier-cv-<sha>.json), never against held-out.
+  intents: [DISCLOSURE_RECORDING, DISCLOSURE_AI, GUARANTEE_CLAIM, PITCH, COLLECTION_DEMAND,
+            ESCALATION_ACK, TRIGGER_OPT_OUT, TRIGGER_HUMAN, TRIGGER_DISTRESS, TRIGGER_DISPUTE]
+  threshold: 0.5        # add an intent at probability >= this (the model's own decision boundary)
+  ngram_min: 2
+  ngram_max: 5
+  c: 1.0                # scikit-learn's default regularisation
+  train_calls: 2000     # dev calls whose turns are the training set
+  train_seed: 7         # not the evaluation seed, so dev scores are not on the training calls

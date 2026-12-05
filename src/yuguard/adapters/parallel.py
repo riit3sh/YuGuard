@@ -38,9 +38,11 @@ from yuguard.adapters.breaker_run import BREAKER_EVENTS_FILE, BREAKER_FILE, Brea
 from yuguard.adapters.jsonl_io import Quarantined, decode_frame, read_lines, route
 from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.sysinfo import peak_rss_bytes
+from yuguard.adapters.train import train_scorer
 from yuguard.core.audit import AuditKind, enc_hook
 from yuguard.core.call import Outputs
 from yuguard.core.engine import ShardEngine, shard_of
+from yuguard.core.scoring import IntentScorer
 from yuguard.core.session import Pipeline
 from yuguard.core.types import Frame, Speaker, Utterance
 
@@ -99,6 +101,7 @@ class RunResult(msgspec.Struct, frozen=True, kw_only=True):
     heads_digest: str
     tally: Tally
     breaker: BreakerReport | None = None  # None when the policy has no breaker section
+    classifier: bool = False  # the intent classifier fallback was used
 
 
 class _Counts:
@@ -226,11 +229,13 @@ def run_shard(
     policy_path: str | None,
     *,
     measure: bool = False,
+    scorer: IntentScorer | None = None,
 ) -> ShardResult:
-    """Process one shard end to end. Top-level so "spawn" workers can import it."""
+    """Process one shard end to end. Top-level so "spawn" workers can import it (the scorer, if
+    any, is trained once by the parent and pickled to each worker)."""
     wall0, cpu0 = time.perf_counter(), time.process_time()
     out = Path(out_dir)
-    engine = ShardEngine(Pipeline(load_policy(Path(policy_path) if policy_path else None)))
+    engine = ShardEngine(Pipeline(load_policy(Path(policy_path) if policy_path else None), scorer))
     parts = out / _PARTS_DIR
     parts.mkdir(parents=True, exist_ok=True)
     quarantined: list[Quarantined] = []
@@ -316,9 +321,22 @@ def _by_line(line: bytes) -> tuple[int, str]:
     return _LINE_KEY.decode(line).line, ""
 
 
-def audit_run(input_path: Path, out_dir: Path, workers: int, policy_path: Path | None = None) -> RunResult:
-    """Audit a JSONL file with ``workers`` shards. Clears this run's previous outputs in ``out_dir``."""
-    result, _ = audit_run_detailed(input_path, out_dir, workers, policy_path)
+def audit_run(
+    input_path: Path,
+    out_dir: Path,
+    workers: int,
+    policy_path: Path | None = None,
+    *,
+    classifier: bool = True,
+    scorer: IntentScorer | None = None,
+) -> RunResult:
+    """Audit a JSONL file with ``workers`` shards. Clears this run's previous outputs in ``out_dir``.
+
+    The policy's classifier fallback is used unless ``classifier`` is False (an ablation switch);
+    it is trained on dev calls here unless a trained ``scorer`` is passed in."""
+    result, _ = audit_run_detailed(
+        input_path, out_dir, workers, policy_path, classifier=classifier, scorer=scorer
+    )
     return result
 
 
@@ -329,11 +347,18 @@ def audit_run_detailed(
     policy_path: Path | None = None,
     *,
     measure: bool = False,
+    classifier: bool = True,
+    scorer: IntentScorer | None = None,
 ) -> tuple[RunResult, list[ShardResult]]:
     """``audit_run`` that also returns every shard's result (and timings with ``measure``)."""
     if workers < 1:
         msg = "workers must be >= 1"
         raise ValueError(msg)
+    policy = load_policy(policy_path)
+    if not classifier or policy.classifier is None:
+        scorer = None
+    elif scorer is None:
+        scorer = train_scorer(policy)
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / AUDIT_DIR, out_dir / _PARTS_DIR):
         shutil.rmtree(stale, ignore_errors=True)
@@ -344,11 +369,11 @@ def audit_run_detailed(
         for k in range(workers)
     ]
     if workers == 1:
-        results = [run_shard(*args[0], measure=measure)]
+        results = [run_shard(*args[0], measure=measure, scorer=scorer)]
     else:
         ctx = multiprocessing.get_context("spawn")
         with ProcessPoolExecutor(max_workers=workers, mp_context=ctx) as pool:
-            futures = [pool.submit(run_shard, *a, measure=measure) for a in args]
+            futures = [pool.submit(run_shard, *a, measure=measure, scorer=scorer) for a in args]
             results = [f.result() for f in futures]
 
     parts = out_dir / _PARTS_DIR
@@ -359,7 +384,7 @@ def audit_run_detailed(
     for r in results:
         heads.update(r.heads)
     manifest: HeadsManifest = write_heads(out_dir, heads)
-    breaker_cfg = load_policy(policy_path).breaker
+    breaker_cfg = policy.breaker
     breaker = run_breaker(out_dir / SUMMARIES_FILE, out_dir, breaker_cfg) if breaker_cfg is not None else None
     run = RunResult(
         frames=sum(r.frames for r in results),
@@ -371,5 +396,6 @@ def audit_run_detailed(
         heads_digest=manifest.digest,
         tally=merge_tallies([r.tally for r in results]),
         breaker=breaker,
+        classifier=scorer is not None,
     )
     return run, results

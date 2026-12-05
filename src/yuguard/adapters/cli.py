@@ -20,8 +20,9 @@ from yuguard.adapters.evaluate import EvalReport, evaluate, write_eval
 from yuguard.adapters.manifest import build_manifest
 from yuguard.adapters.parallel import RunResult, audit_run
 from yuguard.adapters.pipeline import PackPlan, run_pipeline
-from yuguard.adapters.policy_files import load_policy
+from yuguard.adapters.policy_files import default_policy_path, load_policy
 from yuguard.adapters.simulate import simulate_to
+from yuguard.adapters.train import CvRun, cross_validate
 from yuguard.sim.pack import PACK_NAMES
 
 # Held-out calls in `yuguard run` (dev gets a quarter). Sized so a cold `make run` (image build
@@ -88,7 +89,13 @@ def _cmd_run(args: argparse.Namespace) -> int:
     ]
     _print("YuGuard end-to-end run (synthetic calls; no network)")
     report, manifest, times = run_pipeline(
-        Path(args.out), plans, seed=args.seed, workers=args.workers, replicates=args.replicates, say=_print
+        Path(args.out),
+        plans,
+        seed=args.seed,
+        workers=args.workers,
+        replicates=args.replicates,
+        classifier=not args.no_classifier,
+        say=_print,
     )
     _print(f"code {manifest.git_sha[:12]} policy {report.policy_version} python {manifest.python}")
     for section in report.packs:
@@ -98,6 +105,13 @@ def _cmd_run(args: argparse.Namespace) -> int:
             _print(row)
         for line in _breaker_lines(section.run):
             _print(line)
+        if section.classifier is not None:
+            ce, m = section.classifier, section.classifier.micro
+            ece = "n/a" if ce.calibration.ece is None else f"{ce.calibration.ece:.3f}"
+            _print(
+                f"  classifier alone ({ce.turns} turns): precision {_pct(m.precision).strip()}, "
+                f"recall {_pct(m.recall).strip()}, F1 {_pct(m.f1).strip()}, ECE {ece}"
+            )
     _print(f"\ntotal {sum(t.seconds for t in times):.1f} s; report: {Path(args.out) / 'report.html'}")
     return 0 if all(not s.audit_log_problems for s in report.packs) else 1
 
@@ -114,6 +128,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
         Path(args.out),
         workers=args.workers,
         policy_path=Path(args.policy) if args.policy else None,
+        classifier=not args.no_classifier,
     )
     _print(_json(result))
     return 0
@@ -171,6 +186,32 @@ def _cmd_profile(args: argparse.Namespace) -> int:
     return 0
 
 
+def _floats(text: str) -> list[float]:
+    return [float(part) for part in text.split(",") if part.strip()]
+
+
+def _cmd_classifier_cv(args: argparse.Namespace) -> int:
+    policy_path = Path(args.policy) if args.policy else default_policy_path()
+    policy = load_policy(policy_path)
+    manifest = build_manifest()
+    report = cross_validate(policy, _floats(args.cs), _floats(args.thresholds), folds=args.folds)
+    run = CvRun(manifest=manifest, policy_file=policy_path.name, policy_digest=policy.digest, cv=report)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"classifier-cv-{short_sha(manifest)}.json"
+    path.write_bytes(msgspec.json.format(msgspec.json.encode(run), indent=2) + b"\n")
+    if manifest.git_dirty:
+        _print("WARNING: uncommitted changes; this result does not describe a commit")
+    _print(
+        f"{report.folds}-fold, template lines held out ({report.lines} lines, {report.train_calls} dev calls)"
+    )
+    _print(f"  {'C':>6s} {'threshold':>9s}  {'prec':>6s} {'recall':>6s} {'F1':>6s}")
+    for pt in report.points:
+        _print(f"  {pt.c:>6g} {pt.threshold:>9g}  {_pct(pt.precision)} {_pct(pt.recall)} {_pct(pt.f1)}")
+    _print(f"wrote {path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="yuguard", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -182,6 +223,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--seed", type=int, default=DEFAULT_SEED)
     run.add_argument("--workers", type=int, default=_default_workers())
     run.add_argument("--replicates", type=int, default=1000, help="bootstrap replicates for the CIs")
+    run.add_argument("--no-classifier", action="store_true", help="lexicon only (ablation)")
     run.set_defaults(func=_cmd_run)
 
     simulate = sub.add_parser("simulate", help="write a simulated frames.jsonl + labels.jsonl")
@@ -196,6 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
     audit.add_argument("--out", default="out", help="output directory (default: out)")
     audit.add_argument("--workers", type=int, default=1, help="worker processes / shards (default: 1)")
     audit.add_argument("--policy", default=None, help="policy YAML (default: policies/v2.yaml)")
+    audit.add_argument("--no-classifier", action="store_true", help="lexicon only (ablation)")
     audit.set_defaults(func=_cmd_audit)
 
     verify = sub.add_parser(
@@ -211,6 +254,12 @@ def build_parser() -> argparse.ArgumentParser:
     ev.add_argument("--replicates", type=int, default=1000)
     ev.set_defaults(func=_cmd_eval)
 
+    _add_measure_commands(sub)
+    return parser
+
+
+def _add_measure_commands(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """bench, profile and classifier-cv: the commands whose output lands in docs/bench."""
     bench = sub.add_parser("bench", help="benchmark the audit -> docs/bench/<label>-<sha>.json")
     bench.add_argument("--label", required=True)
     bench.add_argument("--calls", type=int, default=100_000)
@@ -229,7 +278,16 @@ def build_parser() -> argparse.ArgumentParser:
     profile.add_argument("--cache", default="out/bench-cache")
     profile.add_argument("--out", default="docs/bench")
     profile.set_defaults(func=_cmd_profile)
-    return parser
+
+    cv = sub.add_parser(
+        "classifier-cv", help="dev-only classifier cross-validation -> docs/bench/classifier-cv-<sha>.json"
+    )
+    cv.add_argument("--policy", default=None, help="policy YAML (default: policies/v2.yaml)")
+    cv.add_argument("--cs", default="0.3,1,3,10,30", help="comma-separated regularisation strengths C")
+    cv.add_argument("--thresholds", default="0.2,0.3,0.4,0.5,0.6,0.7", help="comma-separated thresholds")
+    cv.add_argument("--folds", type=int, default=5)
+    cv.add_argument("--out", default="docs/bench")
+    cv.set_defaults(func=_cmd_classifier_cv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

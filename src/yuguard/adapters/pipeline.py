@@ -22,12 +22,15 @@ from typing import Final
 import msgspec
 
 from yuguard.adapters.audit_log import verify_log
+from yuguard.adapters.classifier_eval import CALIBRATION_CALLS, evaluate_classifier
 from yuguard.adapters.evaluate import EVAL_FILE, evaluate, write_eval
 from yuguard.adapters.manifest import Manifest, build_manifest
 from yuguard.adapters.parallel import SUMMARIES_FILE, audit_run
 from yuguard.adapters.policy_files import load_policy
 from yuguard.adapters.report import PackSection, Report, violation_examples, write_report
 from yuguard.adapters.simulate import FRAMES_FILE, LABELS_FILE, simulate_to
+from yuguard.adapters.train import train_scorer
+from yuguard.core.scoring import IntentScorer
 
 INPUT_DIR: Final = "input"
 TIMINGS_FILE: Final = "timings.json"
@@ -59,6 +62,7 @@ def run_pipeline(
     seed: int,
     workers: int,
     replicates: int = 1000,
+    classifier: bool = True,
     say: Callable[[str], None] = lambda _: None,
 ) -> tuple[Report, Manifest, list[StageTime]]:
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -66,8 +70,19 @@ def run_pipeline(
     (out_dir / MANIFEST_FILE).write_bytes(_pretty(manifest))
     policy = load_policy()
     stages = _Stages(say)
+    scorer: IntentScorer | None = None
+    if classifier and policy.classifier is not None:
+        scorer = stages.run("train classifier (dev calls)", lambda: train_scorer(policy))
     sections = [
-        _run_pack(out_dir / plan.pack, plan, seed=seed, workers=workers, replicates=replicates, stages=stages)
+        _run_pack(
+            out_dir / plan.pack,
+            plan,
+            seed=seed,
+            workers=workers,
+            replicates=replicates,
+            stages=stages,
+            scorer=scorer,
+        )
         for plan in plans
     ]
     report = Report(
@@ -107,18 +122,28 @@ def _run_pack(
     workers: int,
     replicates: int,
     stages: _Stages,
+    scorer: IntentScorer | None,
 ) -> PackSection:
     stages.say(f"pack {plan.pack}: {plan.calls} calls, seed {seed}, {workers} worker(s)")
     name, inp = plan.pack, where / INPUT_DIR
     policy = load_policy()
     sim = stages.run(f"{name}: simulate", lambda: simulate_to(inp, name, seed, plan.calls, policy))
-    run = stages.run(f"{name}: audit", lambda: audit_run(inp / FRAMES_FILE, where, workers))
+    run = stages.run(
+        f"{name}: audit",
+        lambda: audit_run(inp / FRAMES_FILE, where, workers, classifier=scorer is not None, scorer=scorer),
+    )
     problems = stages.run(f"{name}: verify audit log", lambda: verify_log(where))
     ev = stages.run(
         f"{name}: evaluate",
         lambda: evaluate(inp / LABELS_FILE, where / SUMMARIES_FILE, replicates=replicates),
     )
     write_eval(ev, where / EVAL_FILE)
+    clf_eval = None
+    if scorer is not None:
+        n = min(plan.calls, CALIBRATION_CALLS)
+        clf_eval = stages.run(
+            f"{name}: classifier on its own", lambda: evaluate_classifier(name, policy, scorer, seed, n)
+        )
     return PackSection(
         pack=name,
         sim=sim,
@@ -126,6 +151,7 @@ def _run_pack(
         audit_log_problems=tuple(problems),
         eval=ev,
         examples=violation_examples(where),
+        classifier=clf_eval,
     )
 
 

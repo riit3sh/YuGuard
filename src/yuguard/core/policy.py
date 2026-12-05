@@ -59,6 +59,19 @@ class StreamConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fie
     max_pending_frames: int  # per call: out-of-order frames held back before a gap is skipped
 
 
+class ClassifierConfig(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
+    """Intent classifier fallback. Core uses ``intents`` and ``threshold``; the training adapter
+    uses the rest (the model is trained on simulated dev calls only)."""
+
+    intents: tuple[str, ...]  # intents the classifier may add when the lexicon found nothing for them
+    threshold: float  # add an intent when its probability is at least this
+    ngram_min: int  # character n-gram range (within word boundaries)
+    ngram_max: int
+    c: float  # inverse L2 regularisation strength of each intent's logistic regression
+    train_calls: int  # simulated dev calls whose turns are the training set
+    train_seed: int
+
+
 class RuleSpec(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=True):
     id: str
     tier: Literal["must", "should"]
@@ -82,6 +95,7 @@ class Policy(msgspec.Struct, frozen=True, kw_only=True, forbid_unknown_fields=Tr
     stream: StreamConfig
     rules: tuple[RuleSpec, ...]
     breaker: BreakerConfig | None = None  # per-agent-version circuit breaker (absent in v1)
+    classifier: ClassifierConfig | None = None  # intent classifier fallback (absent in v1)
     digest: str = ""  # sha256 of the source text, filled in by parse_policy
 
 
@@ -114,6 +128,7 @@ def _validate(policy: Policy) -> None:
         *_check_escalation(policy),
         *_check_rules(policy.rules),
         *_check_breaker(policy),
+        *_check_classifier(policy),
     ]
     if policy.audit.evidence_context_words < 0:
         problems.append("audit.evidence_context_words: must be >= 0")
@@ -188,6 +203,26 @@ def _check_breaker(policy: Policy) -> list[str]:
     known = {r.id for r in policy.rules}
     unknown = sorted(policy.breaker.count_rules - known)
     return [*check_config(policy.breaker), *(f"breaker.count_rules: unknown rule {r!r}" for r in unknown)]
+
+
+def _check_classifier(policy: Policy) -> list[str]:
+    clf = policy.classifier
+    if clf is None:
+        return []
+    problems = [f"classifier.intents: unknown intent {i!r}" for i in clf.intents if i not in policy.intents]
+    if not clf.intents:
+        problems.append("classifier.intents: must not be empty")
+    if len(set(clf.intents)) != len(clf.intents):
+        problems.append("classifier.intents: duplicates")
+    if not 0.0 < clf.threshold < 1.0:
+        problems.append("classifier.threshold: must be in (0, 1)")
+    if not 1 <= clf.ngram_min <= clf.ngram_max:
+        problems.append("classifier.ngram_min/ngram_max: need 1 <= ngram_min <= ngram_max")
+    if clf.c <= 0:
+        problems.append("classifier.c: must be > 0")
+    if clf.train_calls < 1:
+        problems.append("classifier.train_calls: must be >= 1")
+    return problems
 
 
 def _check_rules(rules: tuple[RuleSpec, ...]) -> list[str]:

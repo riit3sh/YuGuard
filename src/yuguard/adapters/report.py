@@ -13,6 +13,7 @@ from typing import Final
 
 import msgspec
 
+from yuguard.adapters.classifier_eval import ClassifierEval
 from yuguard.adapters.evaluate import EvalReport, ScoredRule
 from yuguard.adapters.parallel import SUMMARIES_FILE, RunResult
 from yuguard.adapters.simulate import SimResult
@@ -38,6 +39,7 @@ class PackSection(msgspec.Struct, frozen=True, kw_only=True):
     audit_log_problems: tuple[str, ...]
     eval: EvalReport
     examples: tuple[Example, ...]
+    classifier: ClassifierEval | None = None  # the classifier on its own (when it was used)
 
 
 class Report(msgspec.Struct, frozen=True, kw_only=True):
@@ -181,6 +183,34 @@ if it broke one of: {_e(rules)}. "Would refuse": calls that started while the br
 <table>{head}{rows}</table>"""
 
 
+def _classifier(ce: ClassifierEval | None) -> str:
+    if ce is None:
+        return "<p class=muted>Intent classifier: not used in this run.</p>"
+    rows = "".join(
+        f"<tr><td><code>{_e(s.intent)}</code></td><td class=n>{s.support}</td><td class=n>{s.tp}</td>"
+        f"<td class=n>{s.fp}</td><td class=n>{s.fn}</td><td class=n>{_pct(s.precision)}</td>"
+        f"<td class=n>{_pct(s.recall)}</td><td class=n>{_pct(s.f1)}</td></tr>"
+        for s in (*ce.intents, ce.micro)
+    )
+    cal = ce.calibration
+    bins = "".join(
+        f"<tr><td class=n>{b.low:.1f}-{b.high:.1f}</td><td class=n>{b.count}</td>"
+        f"<td class=n>{_pct(b.mean_probability)}</td><td class=n>{_pct(b.positive_rate)}</td></tr>"
+        for b in cal.bins
+        if b.count
+    )
+    ece = "n/a" if cal.ece is None else f"{cal.ece:.4f}"
+    brier = "n/a" if cal.brier is None else f"{cal.brier:.4f}"
+    title = f"Intent classifier on its own ({ce.turns} turns of {ce.calls} calls; threshold {ce.threshold:g})"
+    return f"""<h3>{title}</h3>
+<p class=muted>Scored as if consulted on every turn; in the guard it only fills in intents the lexicon
+left undecided. Unit: {_e(ce.unit)}. Calibration over {cal.count} pairs: ECE {ece}, Brier {brier}.</p>
+<table><tr><th>intent</th><th>labelled</th><th>TP</th><th>FP</th><th>FN</th><th>precision</th><th>recall</th>
+<th>F1</th></tr>{rows}</table>
+<table><tr><th>probability bin</th><th>pairs</th><th>mean probability</th><th>positive rate</th></tr>
+{bins}</table>"""
+
+
 def _section(sec: PackSection) -> str:
     run, sim, ev = sec.run, sec.sim, sec.eval
     log_state = (
@@ -219,6 +249,7 @@ Audit: {run.frames} frames, {run.duplicates} duplicates dropped, {run.quarantine
 {_counts_table("violations by rule", run.tally.violations)}
 {_counts_table("stream anomalies", run.tally.anomalies)}
 {_breaker(run)}
+{_classifier(sec.classifier)}
 <h3>Example violations (evidence is the shielded text from the audit log)</h3>
 <table><tr><th>call</th><th>rule</th><th>turn</th><th>evidence</th><th>detail</th></tr>{examples}</table>
 """
