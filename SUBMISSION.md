@@ -2,7 +2,7 @@
 **Candidate Name:** NAME_PLACEHOLDER
 **Institution & Roll Identifier:** COLLEGE_PLACEHOLDER | ROLL_PLACEHOLDER
 **GitHub Repository Link:** https://github.com/riit3sh/Yubi_Task
-**Target Commit Hash:** `58870cb`
+**Target Commit Hash:** `dc73127` (last code commit)
 
 ## 1. Problem Definition
 Audit every call of autonomous voice agents (100k/day, Indian lending: collections and wealth)
@@ -21,8 +21,7 @@ Trade-off: deterministic rules plus a small classifier, not an LLM judge: reprod
 sub-millisecond, but blind to phrasings nobody described (measured in §6).
 
 ## 3. User Interface Design
-CLI (`run`, `audit`, `simulate`, `bench`, `profile`, `verify-log`) and a self-contained offline
-HTML report; policy edits are YAML only.
+CLI (`run`, `audit`, `simulate`, `bench`, `verify-log`) and a self-contained offline HTML report.
 
 ## 4. System Architecture & Technical Approach
 A call is a finite-state machine over event-time-ordered frames: ordering/idempotency buffer
@@ -67,8 +66,7 @@ stateless workers with checkpointed call state, per-partition breaker counts mer
 columnar audit store.
 
 ## 8. AI Assistance Audit Log
-Claude Opus 5.5 in Claude Code wrote most code under my review; 30 mistakes are logged in
-`docs/AI_LOG.md`. Example: it let the classifier add *obligation-clearing* intents, so a false
+Claude Opus 5.5 (Claude Code) wrote most code under my review; 30 mistakes are logged in `docs/AI_LOG.md`. Example: it let the classifier add *obligation-clearing* intents, so a false
 "AI disclosure" hid a missing one (fail-open); found by running I4 with the classifier on, fixed by
 a parser rule refusing such intents. Another: a v3 phrase read "will there be extra charges" as a
 dispute (5 769 false alarms); a test now checks every template line.

@@ -43,3 +43,10 @@ A 5-line summary after each phase: what was built, where, why, how to test, what
 3. **Why:** the classifier is calibrated but learned wording (recall 25.7% held-out, 0.1% blind), so generalisation came from concept lexicons, each scored on a pack written after it (v3 on blind: micro F1 55.3%, from 34.7% for v1 on held-out). sklearn's per-call overhead was 93% of a profile, so the scorer was compiled (1 746.6 -> 58.2 s). A false "disclosure" from the classifier hid a violation, so obligation-clearing intents are lexicon-only (AI_LOG #28).
 4. **Test:** `make test` (856 at v4, 99.1% coverage). Key: `tests/invariants/test_inv6_circuit_breaker.py`, I4/I5 with and without the classifier, `tests/unit/test_scorer_parity.py`, `tests/unit/test_lexicon_packs.py` (every dev/held-out line reads as its category; on v3 it reports the line behind AI_LOG #30), `test_policy.py` (each policy differs from the previous one only where its header says).
 5. **Read first:** `docs/EVAL.md` (every score in order, what changed between them), `docs/BLIND_PACK.md`, then `policies/v4.yaml` (header), then `core/intents.py` and `core/breaker.py`.
+
+## Phase 6: README, SUBMISSION, ADRs, defense sheet (gate: CI run 47529581428 green on 6895c89)
+1. **Built:** README (one command, flow, schema, results with sources), SUBMISSION.md (template header and eight sections, under 800 words), five ADRs, a one-page DEFENSE.md, `scripts/check_submission.py` (run by `make ci`), every score in order in `docs/EVAL.md`.
+2. **Where:** `README.md`, `SUBMISSION.md`, `docs/adr/`, `docs/DEFENSE.md`, `docs/EVAL.md`, `docs/PERF.md`, `scripts/`.
+3. **Why:** reviewers read SUBMISSION.md before the defense; every number in it and in the README names the committed `docs/bench` file it comes from. Cut for time and stated in the docs: a 100k bench with the classifier, the 20-seed slow I6 run on v4, `make docs-numbers` (numbers copied from the JSON files by hand).
+4. **Test:** `make ci` (lint, mypy --strict, 858 tests, coverage 99.2%, submission check); CI's cold `make run` took 29 s (limit 170 s) on run 47529581428.
+5. **Read first:** `SUBMISSION.md`, then `README.md`, then `docs/DEFENSE.md`.
