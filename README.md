@@ -14,8 +14,11 @@ Builds the pinned image and runs it with `--network none`: simulate 2 000 calls 
 blind template packs (written by agents that never saw the policy) and 500 dev calls, audit them
 on all cores, verify the audit log, evaluate against the simulator's labels and write
 `out/report.html` (self-contained) and `out/report.json`. CI times a cold run and fails above
-170 s. **`make run` scores a reduced sample** (`RUN_CALLS=2000`, same seed) so that build and run
-fit in 3 minutes, so its intervals are wider than the reported ones. The committed files in
+170 s. Measured cold time (build + run, every image and build cache deleted): about 30 s on a CI
+Linux runner (run 47539825837); about 3 minutes on the development laptop (177 s at `0183362`,
+187 s at `b57b743`), mostly base-image download and package install, so it depends on the
+network and disk; the run itself took about 45 s of the 187 s. **`make run` scores a reduced
+sample** (`RUN_CALLS=2000`, same seed), so its intervals are wider than the reported ones. The committed files in
 `docs/bench/` are the full runs: `make eval` (20 000 calls per pack) for every score, `make bench`
 (100 000 calls) for performance. `make run RUN_CALLS=20000` scores the full sample. Needs Docker and GNU make (on Windows: Git Bash + `choco install make`).
 
