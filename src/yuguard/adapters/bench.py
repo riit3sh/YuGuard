@@ -257,9 +257,19 @@ def write_bench(report: BenchReport, out_dir: Path) -> Path:
     return path
 
 
-def run_profile(pack: str, seed: int, calls: int, *, cache_dir: Path, work_dir: Path, top: int = 40) -> str:
-    """cProfile of one in-process shard over the whole input; returns the stats as text."""
-    manifest = build_manifest()
+def run_profile(
+    pack: str,
+    seed: int,
+    calls: int,
+    *,
+    cache_dir: Path,
+    work_dir: Path,
+    top: int = 40,
+    manifest: Manifest | None = None,
+) -> str:
+    """cProfile of one in-process shard over the whole input; returns the stats as text. The header
+    names ``manifest``'s commit (taken now if not given: pass the one the file will be named by)."""
+    manifest = manifest or build_manifest()
     frames_path, sim, _ = ensure_input(cache_dir, pack, seed, calls)
     scorer, _ = _trained(load_policy())  # training is not profiled: it happens once per process
     shutil.rmtree(work_dir, ignore_errors=True)

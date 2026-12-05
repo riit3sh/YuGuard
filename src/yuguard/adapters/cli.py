@@ -177,10 +177,13 @@ def _cmd_bench(args: argparse.Namespace) -> int:
 
 def _cmd_profile(args: argparse.Namespace) -> int:
     cache = Path(args.cache)
-    text = run_profile(args.pack, args.seed, args.calls, cache_dir=cache, work_dir=cache / "profile-work")
+    manifest = build_manifest()  # before the run: HEAD may move while it runs
+    text = run_profile(
+        args.pack, args.seed, args.calls, cache_dir=cache, work_dir=cache / "profile-work", manifest=manifest
+    )
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    path = out / f"profile-{short_sha(build_manifest())}.txt"
+    path = out / f"profile-{short_sha(manifest)}.txt"
     path.write_text(text, encoding="utf-8", newline="\n")
     _print(f"wrote {path}")
     return 0

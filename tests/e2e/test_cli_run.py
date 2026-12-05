@@ -105,6 +105,10 @@ def test_bench_and_profile_commands(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert main(["profile", "--calls", "20", "--cache", cache, "--out", docs]) == 0
     names = sorted(p.name.split("-")[0] for p in (tmp_path / "bench").iterdir())
     assert names == ["profile", "t"]
+    (profile,) = (tmp_path / "bench").glob("profile-*.txt")
+    lines = profile.read_text(encoding="utf-8").splitlines()
+    git_line = next(line for line in lines if line.startswith("# git "))
+    assert profile.stem == f"profile-{git_line.split()[2][:12]}"  # named by the commit in its header
     assert "calls/s" in capsys.readouterr().out
 
 
