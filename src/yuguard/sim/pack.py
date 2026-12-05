@@ -4,7 +4,9 @@ A pack is YAML (``yuguard/sim/packs/<name>.yaml``) validated into the structs be
 belongs to a semantic category (a guarantee claim, an escalation trigger...), and the label of a
 simulated call comes from those categories and the policy, never from the lexicon. ``dev`` is the
 phrasing the lexicon was written against; ``heldout`` was written after the lexicon was frozen,
-with different phrasing, to measure how the rules generalise.
+with different phrasing, to measure how the rules generalise. ``blind`` was written by a separate
+agent that never saw the policy, and committed after policy v3, whose lexicon was written after
+held-out had been read (docs/BLIND_PACK.md): it is the out-of-sample test for v3.
 """
 
 from __future__ import annotations
@@ -16,7 +18,9 @@ import msgspec
 import yaml
 
 PACKS_DIR: Final = Path(__file__).resolve().parent / "packs"
-PACK_NAMES: Final = ("dev", "heldout")  # heldout was written after the lexicon freeze (docs/EVAL.md)
+PACK_NAMES: Final = ("dev", "heldout", "blind")
+# Packs nobody tuned the lexicon on when they were written (docs/EVAL.md, docs/BLIND_PACK.md).
+OUT_OF_SAMPLE_PACKS: Final = frozenset({"heldout", "blind"})
 
 _PII_PLACEHOLDER: Final = "{pii}"
 _AMOUNT_PLACEHOLDER: Final = "{amount}"

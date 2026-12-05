@@ -12,7 +12,12 @@ wrongly matches becomes a false positive.
 
 - `dev` pack: the phrasings the v1 lexicon was written against. Used to build and debug.
 - `heldout` pack: written **after** the lexicon freeze below, with different phrasing
-  (paraphrases, more Romanized Hinglish, other amount renderings). Headline numbers are held-out.
+  (paraphrases, more Romanized Hinglish, other amount renderings). It was the headline test for
+  v1 and v2. Its misses were then read while writing policy v3, so it is **not** out-of-sample
+  for v3.
+- `blind` pack: written by a separate agent that never saw any policy file, and committed after
+  policy v3 (docs/BLIND_PACK.md has the prompt and the limits). It is the headline test for v3,
+  and `make run` scores it first.
 
 ## Metrics
 Unit: a violation `(call_id, rule_id, turn)`; `turn` is null for call-level rules (R01). Exact
@@ -38,7 +43,9 @@ logged in `docs/AI_LOG.md`, and both the first and the latest held-out scores ar
 ## Known limits of this protocol
 - The same author (an AI assistant, see `docs/AI_LOG.md`) wrote the lexicon, the dev pack and the
   held-out pack. The held-out pack is different phrasing by design, not an independent sample of
-  real calls; it measures robustness to paraphrase, not field accuracy.
+  real calls; it measures robustness to paraphrase, not field accuracy. The blind pack's author
+  never saw the lexicon, but it is the same model family and was given the same category
+  definitions, so it tests phrasing, not new kinds of violation.
 - Synthetic calls are clean text: no ASR errors, no crosstalk, English and Romanized Hinglish only.
 - Labels cover the seven must-tier rules; the oracle supports `within_agent_turns = 1` and
   `max_agent_turns = 1` (the policy's values) and one escalation trigger per call.

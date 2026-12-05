@@ -23,7 +23,7 @@ from yuguard.adapters.pipeline import PackPlan, run_pipeline
 from yuguard.adapters.policy_files import default_policy_path, load_policy
 from yuguard.adapters.simulate import simulate_to
 from yuguard.adapters.train import CvRun, cross_validate
-from yuguard.sim.pack import PACK_NAMES
+from yuguard.sim.pack import OUT_OF_SAMPLE_PACKS, PACK_NAMES
 
 # Held-out calls in `yuguard run` (dev gets a quarter). Sized so a cold `make run` (image build
 # included) stays under 3 minutes; `make eval` runs 20 000 for the reported scores. docs/PERF.md.
@@ -82,9 +82,9 @@ def _cmd_run(args: argparse.Namespace) -> int:
     if unknown:
         _print(f"unknown pack(s) {unknown}; choose from {list(PACK_NAMES)}")
         return 2
-    # The held-out pack gets --calls; dev gets a quarter as a contrast (all of them when run alone).
+    # Each out-of-sample pack gets --calls; dev gets a quarter as a contrast (all of them when run alone).
     plans = [
-        PackPlan(p, args.calls if p == "heldout" or len(packs) == 1 else max(1, args.calls // 4))
+        PackPlan(p, args.calls if p in OUT_OF_SAMPLE_PACKS or len(packs) == 1 else max(1, args.calls // 4))
         for p in packs
     ]
     _print("YuGuard end-to-end run (synthetic calls; no network)")
@@ -221,8 +221,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = sub.add_parser("run", help="end to end: simulate, audit, verify, evaluate, report")
     run.add_argument("--out", default="out", help="output directory (default: out)")
-    run.add_argument("--calls", type=int, default=DEFAULT_RUN_CALLS, help="held-out calls (dev: a quarter)")
-    run.add_argument("--packs", default="heldout,dev", help="comma-separated template packs")
+    run.add_argument(
+        "--calls", type=int, default=DEFAULT_RUN_CALLS, help="calls per blind/held-out pack (dev: a quarter)"
+    )
+    run.add_argument("--packs", default="blind,heldout,dev", help="comma-separated template packs")
     run.add_argument("--seed", type=int, default=DEFAULT_SEED)
     run.add_argument("--workers", type=int, default=_default_workers())
     run.add_argument("--replicates", type=int, default=1000, help="bootstrap replicates for the CIs")

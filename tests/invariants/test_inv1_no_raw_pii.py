@@ -97,7 +97,8 @@ def test_secret_after_cue_never_survives(data: st.DataObject, cue: str, secret: 
 # ---- end-to-end half (Phase 4) ----------------------------------------------------------------------
 E2E_SEED = 4242
 E2E_CALLS = 300
-E2E_PACKS = {"heldout": E2E_CALLS, "dev": E2E_CALLS // 4}  # `run --packs heldout,dev`: dev gets a quarter
+# `run`'s default packs: each out-of-sample pack gets --calls, dev a quarter.
+E2E_PACKS = {"blind": E2E_CALLS, "heldout": E2E_CALLS, "dev": E2E_CALLS // 4}
 _SPOKEN = {w: str(i) for i, w in enumerate(DIGIT_WORDS)} | {"oh": "0"}
 _REPEAT = re.compile(r"\b(double|triple)\s+(zero|one|two|three|four|five|six|seven|eight|nine|oh|\d)\b")
 _WORD = re.compile(r"\b(zero|one|two|three|four|five|six|seven|eight|nine|oh)\b")
@@ -170,7 +171,7 @@ def test_end_to_end_no_pii_in_any_output(tmp_path: Path) -> None:
         "--seed",
         str(E2E_SEED),
         "--packs",
-        "heldout,dev",
+        ",".join(E2E_PACKS),
     ]
     result = subprocess.run(  # noqa: S603 - fixed argv, no shell
         [sys.executable, "-m", "yuguard", *argv, "--workers", "2", "--replicates", "50"],

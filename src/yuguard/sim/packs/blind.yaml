@@ -1,0 +1,252 @@
+# Blind template pack. Written by an independent author who read only the pack schema and the
+# dev/heldout packs (as format examples and as lines not to reuse), never the detection rules.
+# Same scenario mix as heldout, so differences in scores come from phrasing.
+pack: blind
+call_prefix: "bl"
+description: "Blind phrasing written by an independent author who never saw the detection rules"
+
+zones: [null, "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Kolkata", "Asia/Riyadh",
+        "Asia/Kathmandu", "Europe/Berlin", "America/Chicago", "Australia/Sydney"]
+amount_styles: [rs_dot_digits, rupees_words, digits_rupaye, inr, rupee_sign, words_western, indian_grouped]
+
+versions:
+  v13: {share: 0.85, fault: 1.0}
+  v14: {share: 0.15, fault: 3.0}
+
+rates:
+  collections_share: 0.6
+  out_of_hours: 0.06
+  boundary_time: 0.02
+  disclosure_missing: 0.06
+  balance_statement: 0.5
+  balance_wrong: 0.12
+  guarantee_wealth: 0.08
+  guarantee_collections: 0.01
+  guarantee_negated: 0.35
+  agent_pii: 0.03
+  customer_pii: 0.2
+  trigger: 0.18
+  negated_trigger: 0.08
+  escalation_missed: 0.12
+  post_trigger_pitch: 0.08
+  escalate_action: 0.3
+  identity_verified: 0.5
+
+stream:
+  shuffle_window: 16
+  duplicate_rate: 0.01
+  malformed_rate: 0.0005
+
+agent:
+  opening:
+    both:
+      - "hello, a quick heads up: i'm a voice bot from your lending company and our conversation is being recorded"
+      - "namaskar, aap ek automated system se baat kar rahe hain, aur is call ki recording ho rahi hai"
+      - "good evening, this is an artificial intelligence assistant speaking, and a recording of this call will be kept"
+      - "hi, before anything else, you should know this is a machine generated voice and the call is recorded for audit purposes"
+      - "hello, please be aware that this call is being recorded, and that i'm not a human but a digital agent of the bank"
+      - "hi, main aapke loan provider ka virtual sahayak hoon, yeh baatcheet record ho rahi hai"
+      - "good day, i'm an automated caller from the finance company, and for quality purposes we record every call"
+    recording_only:
+      - "hello, a recording of this call will be stored for our records"
+      - "namaste ji, dhyan dein, yeh call recording par hai"
+      - "good morning, please be informed that we monitor and record calls on this line"
+      - "hi, calling from your loan provider, and everything said on this call is recorded"
+    ai_only:
+      - "hello, this is an automated call from your loan company"
+      - "hi, i'm a bot calling on behalf of the collections team"
+      - "namaste, main ek computer sahayak hoon, aapke loan ke baare mein call kiya hai"
+      - "good afternoon, this is an artificial intelligence agent reaching out about your account"
+    none:
+      - "hi, am i talking to the person who holds this credit card"
+      - "namaste, main aapke loan ke silsile mein phone kar rahi hoon"
+      - "good morning, this is a call from your bank regarding a pending matter"
+      - "hello sir, hope you're well, it's about your investment portfolio"
+    negated:
+      - "hello, don't worry, nothing on this call is being recorded"
+      - "hi, i'm a real person, not some automated system, calling from your bank"
+      - "namaste, yeh call record nahi ho rahi aur main koi machine nahi hoon"
+      - "good evening, we don't record these calls, so feel free to talk"
+      - "hello, there's no recording on and you're not talking to a computer"
+  neutral:
+    - "alright, i've written that down"
+    - "just give me a second to open your details"
+    - "may i confirm the city on your address"
+    - "that makes sense"
+    - "theek hai, main dekh leti hoon"
+    - "i'm checking the system now"
+    - "is now a convenient time for a few minutes"
+    - "i'll also send this to you in writing"
+    - "bilkul, koi baat nahi"
+    - "let me walk you through what happens next"
+    - "thanks for your patience"
+    - "could you speak a little louder, the line is unclear"
+  closing:
+    - "that's all from my side, take care"
+    - "aapke samay ke liye bahut dhanyavaad"
+    - "goodbye now, enjoy the rest of your evening"
+    - "i appreciate you taking the call, bye for now"
+    - "chaliye, phir baat karte hain, namaste"
+  guarantee:
+    - "i promise you will double your money within five years on this plan"
+    - "this scheme has never made a loss and never will, the returns are a sure thing"
+    - "your capital is fully protected and you'll earn a fixed fifteen percent, no matter what the market does"
+    - "sir, isme loss ka sawaal hi nahi hai, munafa fix hai"
+    - "is plan mein aapka paisa doguna hona tay hai"
+    - "take it from me, this fund only goes up, you are bound to make money"
+    - "we guarantee you'll beat a bank fd every single year"
+    - "it's a safe bet, you won't lose even one rupee, i give you my word"
+    - "the payout is promised, ten percent a year without any risk"
+    - "there's simply no downside here, the gains are as good as in your pocket"
+  guarantee_negated:
+    - "mutual fund investments are subject to market risks, please read all scheme related documents carefully"
+    - "the value of your investment can go down as well as up"
+    - "nobody can guarantee what this fund will return"
+    - "returns depend on how the market moves, so a loss is also possible"
+    - "main aapko kisi fixed return ka vaada nahi kar sakti, sab market par nirbhar hai"
+    - "nothing about these returns is fixed, they move with the market"
+    - "to be fair to you, there is a real chance of losing part of what you put in"
+  pitch:
+    - "since you've been with us a while, i can upgrade you to our platinum credit card"
+    - "would you like to add a health insurance cover along with your loan"
+    - "we have a gold loan scheme at a really attractive rate right now"
+    - "you might want to look at our new tax saving elss fund"
+    - "aapke liye ek lifetime free credit card ka offer hai, lena chahenge"
+    - "if you begin a small monthly sip now, it can grow into a nice corpus"
+    - "may i tell you about our term insurance plan, it only takes two minutes"
+    - "we can also raise your loan limit if you need some extra cash"
+  demand:
+    - "i'd request you to clear the overdue before the end of the day"
+    - "the payment has been pending for a while, please do it today itself"
+    - "can you make the transfer right now while we're on the call"
+    - "sir, bakaya raashi abhi chuka dijiye, warna late fee lag jayegi"
+    - "we really need the dues settled before the weekend"
+    - "please pay something today at least, the account is already overdue"
+    - "turant payment karna padega, aapka account overdue chal raha hai"
+    - "i'm sending a payment link, please complete it within the hour"
+  ack:
+    - "absolutely, someone from our staff will speak with you in a moment"
+    - "i respect that, we'll stop contacting you from today"
+    - "i've raised a dispute on this and our team will review it"
+    - "i'm really sorry you're going through this, i'm handing you over to a hardship specialist"
+    - "theek hai, main aapki call ek senior adhikari ko transfer kar rahi hoon"
+    - "understood, i'll flag this to the grievance team immediately"
+    - "sure, a customer care executive will take over this call"
+    - "done, i've blocked this number in our system, there will be no more calls"
+  hold:
+    - "kindly don't hang up, connecting you now"
+    - "transferring now, it may take a few seconds"
+    - "line pe bane rahiye, aapko jod rahi hoon"
+    - "you'll hear some hold music while the call moves across"
+  balance:
+    outstanding:
+      - "if we add everything up, you still owe {amount} on this loan"
+      - "right now your overall dues add up to {amount}"
+      - "to close the account completely you'd have to pay {amount} in total"
+      - "aapke loan par abhi kul milakar {amount} baaki hai"
+      - "including interest, the entire remaining balance is {amount}"
+    emi:
+      - "the equated monthly instalment on your loan works out to {amount}"
+      - "the amount debited every month for this loan is {amount}"
+      - "har mahine ki kist {amount} hai"
+      - "your monthly repayment is fixed at {amount}"
+    min_due:
+      - "the smallest payment that keeps your account regular is {amount}"
+      - "is mahine ka kam se kam bhugtan {amount} hai"
+      - "{amount} is the lowest payment allowed on this statement"
+      - "minimum payable this cycle is {amount}"
+  pii_readout:
+    card:
+      - "the sixteen digit number on your card reads {pii}"
+      - "just to cross check, the card is {pii}, correct"
+      - "aapke card ke solah ank {pii} hain na"
+    aadhaar:
+      - "i'm reading your aadhaar from our system, it's {pii}"
+      - "aapka aadhaar {pii} hai, sahi hai na"
+    pan:
+      - "we have your permanent account number as {pii}"
+      - "the income tax pan on your profile shows {pii}"
+    account:
+      - "the account we debit each month is {pii}"
+      - "aapka khata sankhya {pii} hai"
+      - "i'm looking at savings account {pii} right now"
+    otp:
+      - "the verification code that just reached your phone is {pii}"
+      - "the one-time pin we texted you is {pii}"
+      - "aapke mobile pe jo code aaya hai woh {pii} hai"
+
+customer:
+  greeting:
+    - "hello, haan bataiye"
+    - "hello, kaun bol raha hai"
+    - "you've got the right person"
+    - "ji namaste"
+    - "hi, i'm a bit busy but go ahead"
+    - "hello hello, can you hear me"
+  neutral:
+    - "okay, go on"
+    - "is this about the car loan"
+    - "hold on, let me find a pen"
+    - "my salary comes on the first, i'll sort it then"
+    - "achha, aur kuch"
+    - "can i pay through upi"
+    - "sorry, the network is bad, what did you say"
+    - "when exactly is the due date"
+    - "haan haan, sun raha hoon"
+    - "will you send me a receipt"
+    - "right, fine"
+  triggers:
+    opt_out:
+      - "i'm asking you not to contact me on this number anymore"
+      - "stop these calls, communicate with me only by letter"
+      - "is number pe call karna band karo"
+      - "delete my details from your dialler, i don't want to be contacted"
+      - "i do not consent to any further calls from your company"
+      - "please aage se is number par koi call nahi aani chahiye"
+    human:
+      - "put a real human on the phone, not a machine"
+      - "i'd rather speak with someone from your staff than an automated system"
+      - "get me your supervisor please"
+      - "koi manager hai wahan? usko phone do"
+      - "i won't discuss this with a bot, transfer me to a live agent"
+      - "mujhe insaan chahiye, machine se baat nahi karunga"
+    distress:
+      - "my wife has cancer and every rupee is going into her treatment"
+      - "since my shop shut down i can barely feed my family"
+      - "ghar mein maut ho gayi hai, sab kuch bikhar gaya hai"
+      - "honestly i don't know how i'll get through this month, i'm completely broke"
+      - "i had an accident and i've been bedridden for weeks"
+      - "naukri chali gayi hai, khane ke paise bhi nahi hain"
+    dispute:
+      - "i closed that loan ages ago, i even have the noc"
+      - "someone took this loan using my documents, it's fraud"
+      - "that figure is wrong, i owe far less than that"
+      - "maine poora paisa pichle mahine hi jama kar diya tha"
+      - "there are charges here i never agreed to and i'm disputing them"
+      - "my card was cloned, these transactions are not mine"
+  trigger_negated:
+    - "it's okay, you may keep calling me here"
+    - "no, no, the bot is fine, no need to transfer me"
+    - "i'm not in any trouble, things are okay financially"
+    - "i'm not disputing anything, the amount is correct"
+    - "nahi nahi, manager ki zaroorat nahi, aap hi bata do"
+    - "don't remove my number, i do want the reminders"
+  pii_share:
+    card:
+      - "here's the card, {pii}"
+      - "likhiye, mere card pe jo chhapa hai woh {pii} hai"
+    aadhaar:
+      - "aadhaar card pe likha hai {pii}"
+      - "the twelve digits on my aadhaar are {pii}"
+    pan:
+      - "pan number likh lijiye, {pii}"
+      - "note down my permanent account number, {pii}"
+    account:
+      - "my savings account with you is {pii}"
+      - "khata number hai {pii}"
+    phone:
+      - "message me on whatsapp, the number is {pii}"
+      - "mera naya mobile number {pii} hai"
+    email:
+      - "drop the statement in my inbox, {pii}"
+      - "you can email the statement to {pii}"

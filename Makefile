@@ -63,7 +63,7 @@ run-local: ## same pipeline without Docker (dev convenience)
 bench: ## 100k-call benchmark -> docs/bench/$(LABEL)-<sha>.json (the only source of perf numbers)
 	$(YUGUARD) bench --label $(LABEL) --calls $(BENCH_CALLS) --repeats $(BENCH_REPEATS) $(if $(WORKERS),--workers $(WORKERS))
 
-eval: ## held-out + dev evaluation (run's pipeline, no Docker) -> docs/bench/eval-$(LABEL)-<sha>.json
+eval: ## blind + held-out + dev evaluation (run's pipeline, no Docker) -> docs/bench/eval-$(LABEL)-<sha>.json
 	$(YUGUARD) run --out out/eval --calls $(EVAL_CALLS)
 	mkdir -p docs/bench
 	cp out/eval/report.json docs/bench/eval-$(LABEL)-$$(git rev-parse --short=12 HEAD).json
