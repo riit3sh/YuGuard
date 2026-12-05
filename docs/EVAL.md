@@ -87,3 +87,47 @@ Score 2 is also the first run with the circuit breaker (v2). The breaker counts 
 look violating: it trips `v13` 57 times and would refuse 10 682 of its calls. On dev, `v13` never
 trips and `v14` trips 6 times. A detector that does not recognise new phrasing stops the version
 (the safe direction); the remedy belongs to the detector.
+| 3 | intent classifier fallback (Phase 5) | `af4c4cf` | v2 | `eval-heldout-v2-classifier-af4c4cfd32e4.json` | 35.3% [34.6, 36.1] |
+
+Score 3: only R09 moved (recall 3.4% -> 6.5%). The classifier on its own (turns of 2 000 calls,
+its seven intents) has held-out precision 100%, recall 25.7%, ECE 0.022 (dev: recall 97.5%, ECE
+0.007): it is calibrated, but it learned the wording of the dev lines, not the concepts.
+
+## Policy v3 and v4, each scored on a blind pack written after it
+Held-out's misses were then read to write policy v3 (concept-broadened lexicon, change 4), so
+held-out stopped being a test for v3 and became a development set. Each later policy is scored on
+a pack written by a separate agent that never saw any policy file, committed after the policy
+(`docs/BLIND_PACK.md`). Micro F1 [95% CI], 20 000 calls per pack, seed 20261206:
+
+| # | Policy | Code | File | Test pack (out-of-sample) | Held-out (development) | Dev |
+|---|---|---|---|---|---|---|
+| 4 | v3 | `58870cb` | `eval-v3-blind-first-58870cb71ad8.json` | blind: **55.3% [54.3, 56.3]** (P 49.3%, R 63.1%) | 54.1% [53.3, 55.1] | 100% |
+| 5 | v4 | `dc73127` | `eval-v4-blind2-first-dc731273babc.json` | blind2: **38.6% [37.7, 39.4]** (P 26.8%, R 68.5%) | 100% | 100% |
+
+Score 4, blind, per rule: R01 and R11 near 100% (R11 recall 93.2%: one-time codes read out with
+no cue word); R02 precision 36.3% (one disclosure phrasing not recognised: 2 678 false alarms);
+R03 recall 14.6% (balance phrasings without a v3 cue word); R04 recall 32.5%; R08 precision 18.6%
+(unrecognised acknowledgements); R09 recall 11.6%. The classifier alone found 0.1% of blind
+intents. On held-out, v3 fixed R02 (precision 9.8% -> 100%) but read the question "will there be
+extra charges" as a dispute: R08 false alarms 72 -> 5 769 (AI_LOG #30).
+
+Policy v4 (change 5) checks the lexicon against every dev and held-out line
+(`tests/unit/test_lexicon_packs.py`), removes v3's three false matches, adds a concept for each
+held-out miss, and broadens R03 cues and secret cue words. It was written after score 4 had been
+read per rule and category (not per line), so blind is not out-of-sample for v4: blind2 is.
+
+Score 5, blind2, per rule: R01 and R11 100%; R02 precision 13.0% (four of the seven combined
+disclosure openings not recognised: 10 602 false alarms, the fail-closed direction); R03 recall
+63.4%; R04 recall 8.9% (claim phrasings without a v4 concept); R08 F1 36.4% (unrecognised
+acknowledgements); R09 recall 12.4%. The classifier alone found 6.0% of blind2 intents (ECE
+0.028). The same file scores v4 on blind at 61.7% [60.7, 62.6] (v3: 55.3%), but blind is not
+out-of-sample for v4. No policy was changed after score 5.
+
+What the two blind scores say: a concept lexicon checked against every known line is exact on
+the phrasings it was built from (dev and held-out: 100%) and finds 63-69% of violations on text
+written by someone who never saw it, with many false alarms where an unseen phrasing should clear
+an obligation (a disclosure, an acknowledgement). Those false alarms err towards a flag. Closing
+the gap needs a model of meaning trained on far more varied text than about a hundred template
+lines per pack; the char n-gram classifier, trained on dev only, does not supply it.
+
+Pack sizes (phrasing lines): dev 103, held-out 104, blind 171, blind2 171.

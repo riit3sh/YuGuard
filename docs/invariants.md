@@ -172,7 +172,7 @@ lexicon-only, so a classifier error can add a trigger or a pitch (a flag), never
 
 ## I6: a faulty prompt version trips the breaker; a healthy one never does
 `test_inv6_circuit_breaker.py`, with the breaker configuration of the default policy
-(`policies/v2.yaml`: Wilson lower bound of the violating-call rate over a version's last 200
+(`policies/v4.yaml`, unchanged since v2: Wilson lower bound of the violating-call rate over a version's last 200
 calls above 30%, at least 100 calls; 15 minutes of event time open, then half-open). The dev pack
 makes 85% of calls with the healthy version `v13` and 15% with `v14`, whose agent-fault rates are
 three times higher. Labelled violating-call rates are 18.0% and 45.7% (20 000 calls); R01 is not
@@ -189,6 +189,10 @@ calls in 18 seeds, after 104 and 182 in the other two; every seed tripped two or
 since a half-open breaker re-opens on the next 100 calls. Through the real pipeline (slow test,
 all 20 seeds) every seed gave exactly the counts its labels give (calls, violating calls, trips,
 refused calls): on dev phrasing the guard flagged the same violating calls the labels name.
+That slow run was measured with policy v2 before the classifier; with v4 and the classifier the
+fast suite's seed passes (dev: 100% on every rule, so counts still equal labels), but the 20-seed
+slow run was not repeated. On the blind pack, v3's false alarms tripped the healthy version 4
+times in 20 000 calls (`eval-v3-blind-first-58870cb71ad8.json`).
 Mutation check: a threshold of 0.15 fails the test on seed 1 (the healthy version trips), 0.55
 fails it too (the faulty version never trips).
 

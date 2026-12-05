@@ -40,7 +40,13 @@ shard table (change 2). The 90 s target for 100k calls is **not met on this mach
 | 1 | `79e3d60` | `pii_shield._is_run_word`: first by own time, 11.1 of 147 s; `_word_piece` 56.7 s cumulative (`profile-8fe706a42c24.txt`) | one pass over subtokens, numeric check by set lookup (no enum hashing), ASCII fast paths in `normalize_word` and the all-caps check | profile total 148.6 -> 126.9 s, `_word_piece` 56.7 -> 30.5 s (`profile-79e3d603a3b4.txt`); 20k-call bench, 4 workers: CPU per call 7.35 -> 6.26 ms, wall unchanged (`quick-010e399c11a9.json`, `quick-79e3d603a3b4.json`) |
 | 2 | `008fb0b` | `engine.shard_of` (blake2b per line), 3.0 s per 220k lines on one shard; every worker routes every line, so N workers pay it N times | shard computed once per call id per worker | route + shard 2.6 -> 1.2 us per line (microbenchmark, 500k lines, in the commit message); full bench above |
 
-Behaviour is unchanged by both: `tests/unit/test_perf_equivalence.py` compares the rewritten
+| 3 | `8f24d87` | the intent classifier (Phase 5): scikit-learn `predict_proba` per undecided turn, 1 746.6 of 1 872.1 s for 89 113 turns, 93% (`profile-8898c09cc0e3.txt`; per-call input validation and sparse-matrix set-up, not arithmetic) | `core/scoring.LinearCharScorer`: the fitted TF-IDF (char_wb 2-5, sublinear tf, L2) and logistic weights exported once, scored in pure Python; `tests/unit/test_scorer_parity.py` checks probabilities against scikit-learn within 1e-9 on 800 calls' turns and generated text | scoring 1 746.6 -> 58.2 s, profile total 1 872.1 -> 163.4 s (`profile-5a72fe6e9644.txt`; lexicon only before the classifier: 126.9 s) |
+
+The full benchmark above predates the classifier; it was not re-run with it (time). The classifier
+costs one compiled-scorer call per agent or customer turn the lexicon leaves undecided: from the
+profiles, 163.4 s vs 126.9 s on one shard, about 29% more CPU per call.
+
+Behaviour is unchanged by changes 1 and 2: `tests/unit/test_perf_equivalence.py` compares the rewritten
 functions with the previous code on generated words; I2, I3, I8 cover the routing.
 
 ## Tried and not kept
@@ -54,8 +60,9 @@ tokenizing 11.6; audit chaining 11.1). Under several workers, every worker still
 call id of every input line (about 1 us per line).
 
 ## `make run` sample size
-`make run` simulates and audits 5 000 held-out + 1 250 dev calls; `make eval` runs 20 000 +
-5 000 for the reported scores. The larger sample did not fit the 3-minute cold-run limit on the
+`make run` simulates and audits 5 000 calls from each blind pack + 1 250 dev calls (until
+`58870cb`: 5 000 held-out + 1 250 dev); `make eval` runs 20 000 per blind and held-out pack +
+5 000 dev for the reported scores. The larger sample did not fit the 3-minute cold-run limit on the
 development laptop (image build included), although GitHub's Linux runner ran it easily; the
 measurements are in the message of commit `b7be132`. The full 100k-call figures come only from
 `make bench`.
