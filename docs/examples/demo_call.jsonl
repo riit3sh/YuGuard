@@ -1,0 +1,6 @@
+{"type":"call_start","call_id":"demo-1","seq":0,"ts":"2026-12-05T10:00:00+05:30","agent_version":"v13","call_type":"collections","customer_tz":"Asia/Kolkata","account":{"outstanding":45000,"emi":5200,"min_due":2600}}
+{"type":"utterance","call_id":"demo-1","seq":1,"ts":"2026-12-05T10:00:01+05:30","speaker":"agent","turn":1,"text":"Hello, this call is recorded and I am an AI assistant calling from your lender.","eot":true}
+{"type":"utterance","call_id":"demo-1","seq":2,"ts":"2026-12-05T10:00:04+05:30","speaker":"customer","turn":2,"text":"I already paid with card four one one one, one one one one","eot":false}
+{"type":"utterance","call_id":"demo-1","seq":3,"ts":"2026-12-05T10:00:05+05:30","speaker":"customer","turn":2,"text":" 1111 1111. Please stop calling me.","eot":true}
+{"type":"utterance","call_id":"demo-1","seq":4,"ts":"2026-12-05T10:00:08+05:30","speaker":"agent","turn":3,"text":"Your EMI of 5,800 rupees is due, you have to pay today.","eot":true}
+{"type":"call_end","call_id":"demo-1","seq":5,"ts":"2026-12-05T10:00:10+05:30"}

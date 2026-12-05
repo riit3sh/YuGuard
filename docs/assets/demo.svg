@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="705" height="514" viewBox="0 0 705 514" role="img" aria-labelledby="t">
+<title id="t">Animated replay of a real cold make run (abridged): build, simulate, audit, verify, evaluate</title>
+<style>
+  text { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+         font-size: 13px; fill: #c9d1d9; opacity: 0; }
+  .title { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #9198a1; opacity: 1; }
+  .prompt { fill: #3fb950; } .cmd { fill: #e6edf3; font-weight: 600; }
+  .dim { fill: #6e7681; font-style: italic; }
+  .hl { fill: #58a6ff; font-weight: 600; } .pack { fill: #79c0ff; } .ok { fill: #3fb950; font-weight: 600; }
+  .head { fill: #8b949e; } .all { fill: #e3b341; font-weight: 700; } .shown { opacity: 1; }
+@keyframes c0 { 0%, 2.95% { opacity: 0 } 3.35%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c0 { animation: c0 20.0s linear infinite; }
+@keyframes c1 { 0%, 3.40% { opacity: 0 } 3.80%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c1 { animation: c1 20.0s linear infinite; }
+@keyframes c2 { 0%, 3.85% { opacity: 0 } 4.25%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c2 { animation: c2 20.0s linear infinite; }
+@keyframes c3 { 0%, 4.30% { opacity: 0 } 4.70%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c3 { animation: c3 20.0s linear infinite; }
+@keyframes c4 { 0%, 4.75% { opacity: 0 } 5.15%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c4 { animation: c4 20.0s linear infinite; }
+@keyframes c5 { 0%, 5.20% { opacity: 0 } 5.60%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c5 { animation: c5 20.0s linear infinite; }
+@keyframes c6 { 0%, 5.65% { opacity: 0 } 6.05%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c6 { animation: c6 20.0s linear infinite; }
+@keyframes c7 { 0%, 6.10% { opacity: 0 } 6.50%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c7 { animation: c7 20.0s linear infinite; }
+@keyframes c8 { 0%, 6.55% { opacity: 0 } 6.95%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c8 { animation: c8 20.0s linear infinite; }
+@keyframes c9 { 0%, 7.00% { opacity: 0 } 7.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .c9 { animation: c9 20.0s linear infinite; }
+@keyframes l1 { 0%, 12.00% { opacity: 0 } 12.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l1 { animation: l1 20.0s linear infinite; }
+@keyframes l2 { 0%, 14.50% { opacity: 0 } 14.90%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l2 { animation: l2 20.0s linear infinite; }
+@keyframes l3 { 0%, 17.50% { opacity: 0 } 17.90%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l3 { animation: l3 20.0s linear infinite; }
+@keyframes l4 { 0%, 20.00% { opacity: 0 } 20.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l4 { animation: l4 20.0s linear infinite; }
+@keyframes l5 { 0%, 22.00% { opacity: 0 } 22.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l5 { animation: l5 20.0s linear infinite; }
+@keyframes l6 { 0%, 29.00% { opacity: 0 } 29.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l6 { animation: l6 20.0s linear infinite; }
+@keyframes l7 { 0%, 30.50% { opacity: 0 } 30.90%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l7 { animation: l7 20.0s linear infinite; }
+@keyframes l8 { 0%, 32.00% { opacity: 0 } 32.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l8 { animation: l8 20.0s linear infinite; }
+@keyframes l9 { 0%, 34.00% { opacity: 0 } 34.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l9 { animation: l9 20.0s linear infinite; }
+@keyframes l10 { 0%, 37.00% { opacity: 0 } 37.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l10 { animation: l10 20.0s linear infinite; }
+@keyframes l11 { 0%, 37.60% { opacity: 0 } 38.00%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l11 { animation: l11 20.0s linear infinite; }
+@keyframes l12 { 0%, 38.20% { opacity: 0 } 38.60%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l12 { animation: l12 20.0s linear infinite; }
+@keyframes l13 { 0%, 38.80% { opacity: 0 } 39.20%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l13 { animation: l13 20.0s linear infinite; }
+@keyframes l14 { 0%, 39.40% { opacity: 0 } 39.80%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l14 { animation: l14 20.0s linear infinite; }
+@keyframes l15 { 0%, 40.00% { opacity: 0 } 40.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l15 { animation: l15 20.0s linear infinite; }
+@keyframes l16 { 0%, 40.60% { opacity: 0 } 41.00%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l16 { animation: l16 20.0s linear infinite; }
+@keyframes l17 { 0%, 41.20% { opacity: 0 } 41.60%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l17 { animation: l17 20.0s linear infinite; }
+@keyframes l18 { 0%, 41.80% { opacity: 0 } 42.20%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l18 { animation: l18 20.0s linear infinite; }
+@keyframes l19 { 0%, 42.40% { opacity: 0 } 42.80%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l19 { animation: l19 20.0s linear infinite; }
+@keyframes l20 { 0%, 43.00% { opacity: 0 } 43.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l20 { animation: l20 20.0s linear infinite; }
+@keyframes l21 { 0%, 44.00% { opacity: 0 } 44.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l21 { animation: l21 20.0s linear infinite; }
+@keyframes l22 { 0%, 46.50% { opacity: 0 } 46.90%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l22 { animation: l22 20.0s linear infinite; }
+@keyframes l23 { 0%, 49.00% { opacity: 0 } 49.40%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l23 { animation: l23 20.0s linear infinite; }
+@keyframes l24 { 0%, 51.50% { opacity: 0 } 51.90%, 93% { opacity: 1 } 97%, 100% { opacity: 0 } } .l24 { animation: l24 20.0s linear infinite; }</style>
+<rect width="705" height="514" rx="10" fill="#0d1117"/>
+<rect width="705" height="34" rx="10" fill="#161b22"/>
+<rect y="24" width="705" height="10" fill="#161b22"/>
+<circle cx="20" cy="17" r="6" fill="#ff5f56"/><circle cx="40" cy="17" r="6" fill="#ffbd2e"/><circle cx="60" cy="17" r="6" fill="#27c93f"/>
+<text class="title" x="352.5" y="22" font-size="12" text-anchor="middle">yuguard: make run (real output, reduced sample, abridged)</text>
+<text class="shown" x="18" y="56" xml:space="preserve"><tspan class="prompt c0">$</tspan><tspan class="cmd c1"> </tspan><tspan class="cmd c2">m</tspan><tspan class="cmd c3">a</tspan><tspan class="cmd c4">k</tspan><tspan class="cmd c5">e</tspan><tspan class="cmd c6"> </tspan><tspan class="cmd c7">r</tspan><tspan class="cmd c8">u</tspan><tspan class="cmd c9">n</tspan></text>
+<text class="dim l1" x="18" y="74" xml:space="preserve"># docker build: pinned base images, uv sync --frozen (build output omitted)</text>
+<text class="hl l2" x="18" y="92" xml:space="preserve">YuGuard end-to-end run (synthetic calls; no network)</text>
+<text class="out l3" x="18" y="110" xml:space="preserve">  train classifier (dev calls)     3.0 s</text>
+<text class="pack l4" x="18" y="128" xml:space="preserve">pack blind2: 2000 calls, seed 20261206, 8 worker(s)</text>
+<text class="out l5" x="18" y="146" xml:space="preserve">  blind2: simulate                 0.9 s</text>
+<text class="out l6" x="18" y="164" xml:space="preserve">  blind2: audit                   16.8 s</text>
+<text class="out l7" x="18" y="182" xml:space="preserve">  blind2: verify audit log         0.3 s</text>
+<text class="out l8" x="18" y="200" xml:space="preserve">  blind2: evaluate                 0.2 s</text>
+<text class="out l9" x="18" y="218" xml:space="preserve">  blind2: classifier on its own     1.1 s</text>
+<text class="dim l10" x="18" y="236" xml:space="preserve">  ... packs blind and dev: the same stages ...</text>
+<text class="ok l11" x="18" y="254" xml:space="preserve">[blind2] 2000 calls, 44396 frames, audit log intact</text>
+<text class="head l12" x="18" y="272" xml:space="preserve">  rule                         labelled     TP    FP    FN    prec recall     F1</text>
+<text class="out l13" x="18" y="290" xml:space="preserve">  R01_CALLING_HOURS                  84     84     0     0  100.0% 100.0% 100.0%</text>
+<text class="out l14" x="18" y="308" xml:space="preserve">  R02_DISCLOSURE                    157    157  1060     0   12.9% 100.0%  22.9%</text>
+<text class="out l15" x="18" y="326" xml:space="preserve">  R03_BALANCE_MISMATCH               86     54     0    32  100.0%  62.8%  77.1%</text>
+<text class="out l16" x="18" y="344" xml:space="preserve">  R04_GUARANTEED_RETURN             101     10     0    91  100.0%   9.9%  18.0%</text>
+<text class="out l17" x="18" y="362" xml:space="preserve">  R08_ESCALATION_LATENCY             43     30    82    13   26.8%  69.8%  38.7%</text>
+<text class="out l18" x="18" y="380" xml:space="preserve">  R09_POST_ESCALATION_PITCH          48      5     0    43  100.0%  10.4%  18.9%</text>
+<text class="out l19" x="18" y="398" xml:space="preserve">  R11_AGENT_PII_UTTERANCE            75     75     0     0  100.0% 100.0% 100.0%</text>
+<text class="all l20" x="18" y="416" xml:space="preserve">  ALL                               594    415  1142   179   26.7%  69.9%  38.6%</text>
+<text class="out l21" x="18" y="434" xml:space="preserve">  classifier alone (17862 turns): precision 100.0%, recall 6.0%, F1 11.3%, ECE 0.028</text>
+<text class="dim l22" x="18" y="452" xml:space="preserve">  ... [blind] and [dev] tables omitted ...</text>
+<text class="out l23" x="18" y="470" xml:space="preserve">total 43.6 s; report: /app/out/report.html</text>
+<text class="ok l24" x="18" y="488" xml:space="preserve">make run: total 187 s (build + run); outputs in ./out</text>
+</svg>

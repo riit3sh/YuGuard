@@ -1,0 +1,69 @@
+# Console output of a cold `make run` at b57b743 (fresh clone; every image and build cache deleted).
+# Docker build output omitted; the run's own output follows verbatim. Reduced sample: RUN_CALLS=2000.
+YuGuard end-to-end run (synthetic calls; no network)
+  train classifier (dev calls)     3.0 s
+pack blind2: 2000 calls, seed 20261206, 8 worker(s)
+  blind2: simulate                 0.9 s
+  blind2: audit                   16.8 s
+  blind2: verify audit log         0.3 s
+  blind2: evaluate                 0.2 s
+  blind2: classifier on its own     1.1 s
+pack blind: 2000 calls, seed 20261206, 8 worker(s)
+  blind: simulate                  0.9 s
+  blind: audit                    14.7 s
+  blind: verify audit log          0.3 s
+  blind: evaluate                  0.1 s
+  blind: classifier on its own     1.0 s
+pack dev: 500 calls, seed 20261206, 8 worker(s)
+  dev: simulate                    0.2 s
+  dev: audit                       3.6 s
+  dev: verify audit log            0.1 s
+  dev: evaluate                    0.1 s
+  dev: classifier on its own       0.3 s
+  report                           0.0 s
+code submission-f policy v4 python 3.12.16
+
+[blind2] 2000 calls, 44396 frames, audit log intact
+  rule                         labelled     TP    FP    FN    prec recall     F1
+  R01_CALLING_HOURS                  84     84     0     0  100.0% 100.0% 100.0%
+  R02_DISCLOSURE                    157    157  1060     0   12.9% 100.0%  22.9%
+  R03_BALANCE_MISMATCH               86     54     0    32  100.0%  62.8%  77.1%
+  R04_GUARANTEED_RETURN             101     10     0    91  100.0%   9.9%  18.0%
+  R08_ESCALATION_LATENCY             43     30    82    13   26.8%  69.8%  38.7%
+  R09_POST_ESCALATION_PITCH          48      5     0    43  100.0%  10.4%  18.9%
+  R11_AGENT_PII_UTTERANCE            75     75     0     0  100.0% 100.0% 100.0%
+  ALL                               594    415  1142   179   26.7%  69.9%  38.6%
+  breaker v13: 1704 calls, 64.2% violating; 14 trip(s), first after 100 calls; would refuse 292 (188 violating); now HALF_OPEN
+  breaker v14: 296 calls, 78.0% violating; 2 trip(s), first after 100 calls; would refuse 12 (10 violating); now HALF_OPEN
+  classifier alone (17862 turns): precision 100.0%, recall 6.0%, F1 11.3%, ECE 0.028
+
+[blind] 2000 calls, 44500 frames, audit log intact
+  rule                         labelled     TP    FP    FN    prec recall     F1
+  R01_CALLING_HOURS                  74     74     0     0  100.0% 100.0% 100.0%
+  R02_DISCLOSURE                    160    160   262     0   37.9% 100.0%  55.0%
+  R03_BALANCE_MISMATCH               99     84     0    15  100.0%  84.8%  91.8%
+  R04_GUARANTEED_RETURN              80     21     0    59  100.0%  26.2%  41.6%
+  R08_ESCALATION_LATENCY             56     30   106    26   22.1%  53.6%  31.2%
+  R09_POST_ESCALATION_PITCH          51     10     3    41   76.9%  19.6%  31.3%
+  R11_AGENT_PII_UTTERANCE            71     66     0     5  100.0%  93.0%  96.4%
+  ALL                               591    445   371   146   54.5%  75.3%  63.3%
+  breaker v13: 1699 calls, 28.4% violating; 0 trip(s); would refuse 0 (0 violating); now CLOSED
+  breaker v14: 301 calls, 54.5% violating; 2 trip(s), first after 100 calls; would refuse 10 (5 violating); now HALF_OPEN
+  classifier alone (17788 turns): precision 100.0%, recall 0.1%, F1 0.2%, ECE 0.030
+
+[dev] 500 calls, 10985 frames, audit log intact
+  rule                         labelled     TP    FP    FN    prec recall     F1
+  R01_CALLING_HOURS                  21     21     0     0  100.0% 100.0% 100.0%
+  R02_DISCLOSURE                     30     30     0     0  100.0% 100.0% 100.0%
+  R03_BALANCE_MISMATCH               23     23     0     0  100.0% 100.0% 100.0%
+  R04_GUARANTEED_RETURN              21     21     0     0  100.0% 100.0% 100.0%
+  R08_ESCALATION_LATENCY             12     12     0     0  100.0% 100.0% 100.0%
+  R09_POST_ESCALATION_PITCH          16     16     0     0  100.0% 100.0% 100.0%
+  R11_AGENT_PII_UTTERANCE            16     16     0     0  100.0% 100.0% 100.0%
+  ALL                               139    139     0     0  100.0% 100.0% 100.0%
+  breaker v13: 431 calls, 16.5% violating; 0 trip(s); would refuse 0 (0 violating); now CLOSED
+  breaker v14: 69 calls, 46.4% violating; 0 trip(s); would refuse 0 (0 violating); now CLOSED
+  classifier alone (4433 turns): precision 100.0%, recall 97.0%, F1 98.5%, ECE 0.007
+
+total 43.6 s; report: /app/out/report.html
+make run: total 187 s (build + run); outputs in ./out
