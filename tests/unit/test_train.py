@@ -37,11 +37,14 @@ def test_every_template_category_has_an_intent_label(pack_name: str) -> None:
     assert seen == set(CATEGORY_INTENTS)
 
 
-def test_labelled_intents_are_the_policys_classifier_intents() -> None:
+def test_every_classifier_intent_has_labels() -> None:
     cfg = policy().classifier
     assert cfg is not None
-    assert set(cfg.intents) == LABELLED_INTENTS
+    assert set(cfg.intents) <= LABELLED_INTENTS
     assert set(policy().intents) >= LABELLED_INTENTS
+    # labels exist for the disclosure and acknowledgement intents too, but the policy keeps them
+    # lexicon-only (they clear obligations; test_policy.py::test_classifier_errors)
+    assert {"DISCLOSURE_AI", "DISCLOSURE_RECORDING", "ESCALATION_ACK"} <= LABELLED_INTENTS - set(cfg.intents)
 
 
 def test_turn_intents() -> None:

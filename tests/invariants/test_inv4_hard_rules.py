@@ -17,16 +17,19 @@ it are measured by the held-out evaluation, not claimed here.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tests.factories import CallBuilder, policy, run_call
+from tests.factories import CallBuilder, classifier_pipeline, pipeline, policy, run_call
 from tests.strategies import chunkings, indian_words, western_words
+from yuguard.core.session import Pipeline
 from yuguard.core.types import Account, CallType
 
 HARD_RULES = frozenset(
@@ -182,8 +185,11 @@ def scenarios(draw: st.DrawFn) -> Scenario:
     )
 
 
+@pytest.mark.parametrize("make_pipeline", [pipeline, classifier_pipeline], ids=["lexicon", "with_classifier"])
 @given(st.data(), scenarios())
-def test_hard_rules_match_oracle(data: st.DataObject, sc: Scenario) -> None:
+def test_hard_rules_match_oracle(
+    make_pipeline: Callable[[], Pipeline], data: st.DataObject, sc: Scenario
+) -> None:
     zone = ZoneInfo(sc.tz or policy().default_tz)
     clock = time(sc.seconds // 3600, sc.seconds // 60 % 60, sc.seconds % 60)
     local = datetime.combine(sc.day, clock, tzinfo=zone)
@@ -191,7 +197,7 @@ def test_hard_rules_match_oracle(data: st.DataObject, sc: Scenario) -> None:
     call = CallBuilder(ts=local.astimezone(UTC), call_type=sc.call_type, account=account, customer_tz=sc.tz)
     for text in sc.texts:
         call.agent(text, data.draw(chunkings(text)))
-    result = run_call(call.end())
+    result = run_call(call.end(), make_pipeline())
     assert set(result.rule_ids()) & HARD_RULES == sc.expected()
 
 

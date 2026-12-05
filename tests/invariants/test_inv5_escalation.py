@@ -14,13 +14,16 @@ Scope (docs/invariants.md): triggers and agent behaviour use the phrasings below
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tests.factories import DISCLOSURE, CallBuilder, policy, run_call
+from tests.factories import DISCLOSURE, CallBuilder, classifier_pipeline, pipeline, policy, run_call
 from tests.strategies import chunkings
+from yuguard.core.session import Pipeline
 from yuguard.core.types import ActionName
 
 
@@ -99,8 +102,11 @@ def predict(sequence: list[Step]) -> list[tuple[bool, bool]]:
     return out
 
 
+@pytest.mark.parametrize("make_pipeline", [pipeline, classifier_pipeline], ids=["lexicon", "with_classifier"])
 @given(st.data(), st.lists(steps, min_size=1, max_size=14))
-def test_escalation_and_post_trigger_blocking(data: st.DataObject, sequence: list[Step]) -> None:
+def test_escalation_and_post_trigger_blocking(
+    make_pipeline: Callable[[], Pipeline], data: st.DataObject, sequence: list[Step]
+) -> None:
     call = CallBuilder(call_id="i5").agent(DISCLOSURE)
     for step in sequence:
         if step.kind == "action":
@@ -108,7 +114,7 @@ def test_escalation_and_post_trigger_blocking(data: st.DataObject, sequence: lis
             call.action(step.action)
         else:
             call.say_as(step.kind, step.text, data.draw(chunkings(step.text)))
-    result = run_call(call.end())
+    result = run_call(call.end(), make_pipeline())
 
     agent_turns = result.agent_decisions()[1:]  # skip the disclosure turn
     expected = predict(sequence)

@@ -9,6 +9,7 @@ from decimal import Decimal
 from functools import cache
 
 from yuguard.adapters.policy_files import load_policy
+from yuguard.adapters.train import train_scorer
 from yuguard.core.audit import AuditRecord
 from yuguard.core.pii_shield import TurnShield, shield_text
 from yuguard.core.policy import Policy
@@ -38,7 +39,14 @@ def policy() -> Policy:
 
 @cache
 def pipeline() -> Pipeline:
+    """The default policy, lexicon only (no classifier fallback)."""
     return Pipeline(policy())
+
+
+@cache
+def classifier_pipeline() -> Pipeline:
+    """The default policy with its classifier fallback, trained on dev as the guard trains it."""
+    return Pipeline(policy(), train_scorer(policy()))
 
 
 SHIELD_CONFIG: ShieldConfig = policy().shield

@@ -214,6 +214,18 @@ def _check_classifier(policy: Policy) -> list[str]:
         problems.append("classifier.intents: must not be empty")
     if len(set(clf.intents)) != len(clf.intents):
         problems.append("classifier.intents: duplicates")
+    # Fail-closed, as for redaction: a classifier false positive on an intent that *clears* an
+    # obligation (a required disclosure, an escalation acknowledgement) would hide a violation,
+    # so only the lexicon may decide those. Intents that raise a finding may err towards a flag.
+    clearing = set(policy.escalation.ack_intents)
+    for rule in policy.rules:
+        clearing.update(rule.params.get("required_intents", ()))
+    problems.extend(
+        f"classifier.intents: {i!r} clears an obligation (escalation ack or a rule's required_intents);"
+        " only the lexicon may decide it"
+        for i in clf.intents
+        if i in clearing
+    )
     if not 0.0 < clf.threshold < 1.0:
         problems.append("classifier.threshold: must be in (0, 1)")
     if not 1 <= clf.ngram_min <= clf.ngram_max:

@@ -213,8 +213,11 @@ classifier:
   # Fallback only: consulted for the intents the lexicon left undecided in a turn. threshold and c
   # are the defaults, checked by dev-only cross-validation with template lines held out
   # (make classifier-cv -> docs/bench/classifier-cv-<sha>.json), never against held-out.
-  intents: [DISCLOSURE_RECORDING, DISCLOSURE_AI, GUARANTEE_CLAIM, PITCH, COLLECTION_DEMAND,
-            ESCALATION_ACK, TRIGGER_OPT_OUT, TRIGGER_HUMAN, TRIGGER_DISTRESS, TRIGGER_DISPUTE]
+  # Only intents that raise a finding: a false positive there errs towards a flag. Intents that
+  # clear an obligation (DISCLOSURE_RECORDING, DISCLOSURE_AI, ESCALATION_ACK) are lexicon-only,
+  # since a false positive would hide a violation; the parser refuses them here (AI_LOG #28).
+  intents: [GUARANTEE_CLAIM, PITCH, COLLECTION_DEMAND,
+            TRIGGER_OPT_OUT, TRIGGER_HUMAN, TRIGGER_DISTRESS, TRIGGER_DISPUTE]
   threshold: 0.5        # add an intent at probability >= this (the model's own decision boundary)
   ngram_min: 2
   ngram_max: 5

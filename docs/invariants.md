@@ -142,6 +142,16 @@ figure named by the nearest cue (or every figure if that one is missing), within
 generated. Mutation check (done by hand, Phase 2): setting the negation window to 0, dropping
 in-span negation, and making the window closed `[start, end]` each make this test fail.
 
+Since Phase 5 the property test runs twice: lexicon only, and with the classifier fallback the
+guard uses (trained on dev, the default policy's intents). Both must match the oracle. The
+first run of the second variant failed: the classifier read "i am calling from the lender" as an
+AI disclosure and so hid a missing one (R02). Intents that clear an obligation (the disclosures,
+the escalation acknowledgement) are now lexicon-only, and the policy parser refuses them in the
+classifier section (AI_LOG #28). With the classifier, the claim still covers only the test's
+phrasings: on other text the classifier can add a guarantee claim or a pitch the lexicon did not
+see, including in a negated sentence, which errs towards a flag. That rate is measured on the
+held-out pack, not claimed here.
+
 ## I5: escalation within one agent turn; pitching blocked afterwards
 `test_inv5_escalation.py`. Hypothesis generates calls as sequences of customer turns (triggers:
 opt-out, human request, distress, dispute; negated triggers; neutral), agent turns (neutral,
@@ -156,7 +166,9 @@ without an escalation acknowledgement or a preceding escalate/transfer action fi
 once per trigger. Once a trigger has happened (or the agent escalated on its own), every
 pitch or payment demand fires R09. A call that ends before the agent speaks again is not
 flagged. Scope: the trigger and behaviour phrasings in the test; the allowance is read from the
-policy. Mutation check: an off-by-one in R08 makes this test fail.
+policy. Mutation check: an off-by-one in R08 makes this test fail. Since Phase 5 the property
+test also runs with the classifier fallback (as for I4); the escalation acknowledgement is
+lexicon-only, so a classifier error can add a trigger or a pitch (a flag), never satisfy R08.
 
 ## I6: a faulty prompt version trips the breaker; a healthy one never does
 `test_inv6_circuit_breaker.py`, with the breaker configuration of the default policy
